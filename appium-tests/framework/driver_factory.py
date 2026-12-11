@@ -1,8 +1,10 @@
 """Builds capabilities and starts an Appium session (TestMu AI cloud or local)."""
+import time
 from urllib.parse import quote
 
 from appium import webdriver
 from appium.options.common import AppiumOptions
+from appium.webdriver.client_config import AppiumClientConfig
 
 from framework.settings import MATRIX, Run, credentials
 
@@ -49,9 +51,31 @@ def hub_url():
     return "https://{}:{}@{}".format(quote(user, safe=""), quote(key, safe=""), host)
 
 
+# Words in a TestMu AI error that mean "busy, try again later" (queue or parallel limit full).
+BUSY_WORDS = ("queue", "concurren", "parallel", "limit reached", "too many", "capacity",
+              # network drops on our side: try again too
+              "failed to resolve", "name resolution", "connection reset", "connection aborted",
+              "max retries exceeded", "temporarily unavailable")
+QUEUE_RETRY_MINUTES = 20
+
+
 def start_driver(test_name, extra_lt_caps=None):
+    """Start a session. While the cloud queue is full, wait and retry instead of failing."""
     options = AppiumOptions()
     options.load_capabilities(build_caps(test_name, extra_lt_caps))
-    driver = webdriver.Remote(hub_url(), options=options)
-    driver.implicitly_wait(0)
-    return driver
+    url = hub_url()
+    deadline = time.time() + QUEUE_RETRY_MINUTES * 60
+    wait_s = 20
+    while True:
+        try:
+            # long HTTP timeout: a queued session request can take minutes to start
+            config = AppiumClientConfig(remote_server_addr=url, timeout=900)
+            driver = webdriver.Remote(url, options=options, client_config=config)
+            driver.implicitly_wait(0)
+            return driver
+        except Exception as e:
+            busy = any(w in str(e).lower() for w in BUSY_WORDS)
+            if Run.device_type == "local" or not busy or time.time() > deadline:
+                raise
+            time.sleep(wait_s)
+            wait_s = min(wait_s * 2, 120)

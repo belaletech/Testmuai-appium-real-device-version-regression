@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from framework.settings import MATRIX, ROOT
@@ -29,7 +30,10 @@ def parse_args():
     p.add_argument("--device-type", choices=["real", "virtual", "both", "local"], default="both")
     p.add_argument("--versions", help="comma list, e.g. 2.0.0,2.1.3 (default: all from config/matrix.yaml)")
     p.add_argument("-k", dest="keyword", help="pytest -k filter, e.g. \"login or toast\"")
-    p.add_argument("--workers", type=int, default=1, help="parallel sessions per version (your TestMu AI plan limit)")
+    p.add_argument("--workers", type=int, default=5, help="tests at the same time inside one Appium version")
+    p.add_argument("--parallel-versions", type=int, default=4,
+                   help="Appium versions at the same time. Total sessions = workers x parallel-versions; "
+                        "extra sessions wait in the TestMu AI queue")
     p.add_argument("--app-real", help="lt://APP... for real devices (default: env LT_APP_URL_REAL or .lt_apps.json)")
     p.add_argument("--app-virtual", help="lt://APP... for virtual devices (default: env LT_APP_URL_VIRTUAL or .lt_apps.json)")
     p.add_argument("--apk", default=str(DEFAULT_APK), help="APK path for --device-type local")
@@ -50,14 +54,15 @@ def app_url(kind, cli_value):
     return ""
 
 
-def run_pytest(env, keyword, workers):
+def run_pytest(env, keyword, workers, log_file):
+    """Run pytest for one device type + version. Output goes to a log file (runs are parallel)."""
     cmd = [sys.executable, "-m", "pytest", "-q", "--tb=line", "-p", "no:warnings"]
     if keyword:
         cmd += ["-k", keyword]
     if workers > 1:
-        cmd += ["-n", str(workers)]
-    print("  $ " + " ".join(cmd))
-    return subprocess.call(cmd, cwd=str(ROOT), env=env)
+        cmd += ["-n", str(workers), "--dist", "load"]
+    with open(log_file, "w", encoding="utf-8") as out:
+        return subprocess.call(cmd, cwd=str(ROOT), env=env, stdout=out, stderr=subprocess.STDOUT)
 
 
 def local_versions():
@@ -106,7 +111,11 @@ def collect_versions(run_dir, kind, version):
         if info["driver_doc"] is None:
             notes.append("driver version not listed in doc")
         elif info["driver_log"] and info["driver_log"] != info["driver_doc"]:
-            notes.append("driver in log ({}) differs from doc ({})".format(info["driver_log"], info["driver_doc"]))
+            if kind == "virtual":
+                notes.append("driver in log ({}) differs from doc table ({}); doc has no separate "
+                             "virtual-device driver table".format(info["driver_log"], info["driver_doc"]))
+            else:
+                notes.append("driver in log ({}) differs from doc ({})".format(info["driver_log"], info["driver_doc"]))
         if info["appium_log"] and info["appium_log"] != version:
             notes.append("Appium in log is {} (asked for {})".format(info["appium_log"], version))
         if not sessions:
@@ -116,6 +125,11 @@ def collect_versions(run_dir, kind, version):
         info["note"] = "; ".join(n for n in [info["note"]] + notes if n)
     out = run_dir / "versions"
     out.mkdir(exist_ok=True)
+    old_file = out / "{}_{}.json".format(kind, version)
+    if old_file.exists() and not info["driver_log"]:
+        old = json.loads(old_file.read_text())
+        if old.get("driver_log"):
+            return old  # keep the good versions from an earlier pass of this run
     (out / "{}_{}.json".format(kind, version)).write_text(json.dumps(info, indent=2), encoding="utf-8")
     return info
 
@@ -137,40 +151,62 @@ def main():
     run_dir = ROOT / "results" / run_name
     (run_dir / "tests").mkdir(parents=True, exist_ok=True)
 
+    jobs = []  # (kind, version, app)
     for kind in kinds:
         if kind == "local":
-            versions = ["local"]
             app = str(Path(args.apk).resolve())
             if not Path(app).exists():
                 sys.exit("APK not found: {} (build it in android-app first)".format(app))
-        else:
-            versions = args.versions.split(",") if args.versions else MATRIX["appium_versions"][kind]
-            unknown = [v for v in versions if v not in MATRIX["appium_versions"][kind]]
-            if unknown:
-                print("WARNING: not in the TestMu AI {} list from the docs: {}".format(kind, unknown))
-            app = app_url(kind, args.app_real if kind == "real" else args.app_virtual)
-            if not app:
-                sys.exit("No app URL for {} devices. Run: python upload_app.py --device-type {}".format(kind, kind))
-            if not (os.environ.get("LT_USERNAME") and os.environ.get("LT_ACCESS_KEY")):
-                sys.exit("Set LT_USERNAME and LT_ACCESS_KEY first (see README).")
+            jobs.append((kind, "local", app))
+            continue
+        versions = args.versions.split(",") if args.versions else MATRIX["appium_versions"][kind]
+        unknown = [v for v in versions if v not in MATRIX["appium_versions"][kind]]
+        if unknown:
+            print("WARNING: not in the TestMu AI {} list from the docs: {}".format(kind, unknown))
+        app = app_url(kind, args.app_real if kind == "real" else args.app_virtual)
+        if not app:
+            sys.exit("No app URL for {} devices. Run: python upload_app.py --device-type {}".format(kind, kind))
+        if not (os.environ.get("LT_USERNAME") and os.environ.get("LT_ACCESS_KEY")):
+            sys.exit("Set LT_USERNAME and LT_ACCESS_KEY first (see README).")
+        jobs += [(kind, v, app) for v in versions]
 
+    logs = run_dir / "pytest-logs"
+    logs.mkdir(exist_ok=True)
+
+    def run_one(kind, version, app):
         dev = MATRIX["devices"][kind]
-        for version in versions:
-            print("\n=== {} devices | Appium {} ===".format(kind.upper(), version))
-            env = dict(os.environ)
-            env.update({
-                "AFL_DEVICE_TYPE": kind,
-                "AFL_APPIUM_VERSION": version,
-                "AFL_APP": app,
-                "AFL_DEVICE_NAME": str(dev.get("deviceName", "")),
-                "AFL_PLATFORM_VERSION": str(dev.get("platformVersion", "")),
-                "AFL_BUILD": "AppiumFeatureLab {} {} Appium {}".format(run_name, kind, version),
-                "AFL_RESULTS_DIR": str(run_dir),
-            })
-            run_pytest(env, args.keyword, args.workers)
-            info = collect_versions(run_dir, kind, version)
-            print("  versions: Appium {} | UiAutomator2 {} {}".format(
-                info["appium_log"], info["driver_log"], ("| " + info["note"]) if info["note"] else ""))
+        env = dict(os.environ)
+        env.update({
+            "AFL_DEVICE_TYPE": kind,
+            "AFL_APPIUM_VERSION": version,
+            "AFL_APP": app,
+            "AFL_DEVICE_NAME": str(dev.get("deviceName", "")),
+            "AFL_PLATFORM_VERSION": str(dev.get("platformVersion", "")),
+            "AFL_BUILD": "AppiumFeatureLab {} {} Appium {}".format(run_name, kind, version),
+            "AFL_RESULTS_DIR": str(run_dir),
+        })
+        workers = 1 if kind == "local" else args.workers
+        start = time.time()
+        run_pytest(env, args.keyword, workers, logs / "{}_{}.log".format(kind, version))
+        info = collect_versions(run_dir, kind, version)
+        recs = [json.loads(f.read_text()) for f in (run_dir / "tests").glob("{}_{}_*.json".format(kind, version))]
+        passed = sum(r["status"] == "PASS" for r in recs)
+        bugs = sum(r["status"] in ("FAIL", "ERROR") for r in recs)
+        return "{:7} Appium {:7} | {:>2} pass, {:>2} bugs, {:>2} tests | UiA2 {} | {:.0f} min {}".format(
+            kind, version, passed, bugs, len(recs), info["driver_log"] or "-", (time.time() - start) / 60,
+            ("| " + info["note"]) if info["note"] else "")
+
+    parallel = 1 if args.device_type == "local" else max(1, args.parallel_versions)
+    print("Run {}: {} jobs, {} versions at a time x {} tests at a time".format(
+        run_name, len(jobs), parallel, args.workers))
+    with ThreadPoolExecutor(max_workers=parallel) as pool:
+        futures = {pool.submit(run_one, *j): j for j in jobs}
+        for f in as_completed(futures):
+            kind, version, _ = futures[f]
+            try:
+                print("  done: " + f.result(), flush=True)
+            except Exception as e:
+                print("  done: {} {} crashed: {}".format(kind, version, e), flush=True)
 
     print("\n" + report.build(run_dir))
     return 0

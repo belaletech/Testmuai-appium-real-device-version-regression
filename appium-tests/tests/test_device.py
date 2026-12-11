@@ -1,5 +1,6 @@
 """WebView, location, clipboard, notification, rotation, app lifecycle, files, deep link, device info."""
 import base64
+import re
 import time
 
 import pytest
@@ -12,7 +13,7 @@ from framework.settings import APP_PACKAGE, Run
 @pytest.mark.feature("webview")
 def test_webview_context_switch(driver):
     app.open_tile(driver, "webview")
-    app.el(driver, "webview")
+    app.el(driver, "screen_title")  # the WebView itself has no resource-id on some emulators
     webview = None
     end = time.time() + 30
     while time.time() < end and not webview:
@@ -111,7 +112,10 @@ def test_device_info_matches_caps(driver):
     android = app.text_of(driver, "info_android_version")
     assert android.startswith("Android: ")
     if Run.platform_version:
-        assert android.replace("Android: ", "").startswith(Run.platform_version.split(".")[0]), android
+        # platformVersion may be a regex like "1[34]"
+        actual = android.replace("Android: ", "")
+        assert re.match(r"(?:{})(?:\.|$)".format(Run.platform_version), actual), \
+            "{} does not match platformVersion {}".format(actual, Run.platform_version)
 
 
 @pytest.mark.feature("screenshot")

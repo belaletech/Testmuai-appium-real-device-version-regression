@@ -25,7 +25,7 @@ flowchart LR
     A["android-app<br/>build the APK"] --> B["appium-tests<br/>upload_app.py"]
     B -->|"real + virtual<br/>app URLs"| C["run_matrix.py<br/>--device-type real / virtual / both"]
     C --> D{"For each<br/>Appium version"}
-    D --> E["pytest: 26 feature tests<br/>one session per test"]
+    D --> E["pytest: 26 feature tests<br/>in parallel, regex devices"]
     E --> F["TestMu AI<br/>mobile hub"]
     F --> G["Read Appium log<br/>real Appium + UiAutomator2 version"]
     G --> D

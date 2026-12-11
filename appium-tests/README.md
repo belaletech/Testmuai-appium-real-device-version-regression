@@ -62,8 +62,8 @@ python run_matrix.py --device-type virtual --versions 2.1.3,2.16.2
 # Some tests only (pytest -k)
 python run_matrix.py --device-type real -k "login or about"
 
-# 3 sessions at the same time (keep within your TestMu AI plan)
-python run_matrix.py --device-type both --workers 3
+# Parallel: 4 Appium versions at a time x 5 tests at a time (the default)
+python run_matrix.py --device-type both --workers 5 --parallel-versions 4
 
 # Rebuild a report from an old run
 python run_matrix.py --report-only results\20261211-210000
@@ -77,20 +77,21 @@ python run_matrix.py --list-devices
 | `--device-type` | `real`, `virtual`, `both` (default) or `local` |
 | `--versions` | Comma list. Default: all versions for that device type in `config/matrix.yaml` |
 | `-k` | pytest filter by test name |
-| `--workers` | Parallel sessions per version (uses pytest-xdist) |
+| `--workers` | Tests at the same time inside one version (pytest-xdist). Default 5 |
+| `--parallel-versions` | Appium versions at the same time. Default 4. Total sessions = workers x parallel-versions |
 | `--app-real`, `--app-virtual` | App URLs. Default: `$env:LT_APP_URL_REAL` / `$env:LT_APP_URL_VIRTUAL`, then `.lt_apps.json` |
 | `--run-name` | Folder name under `results\` (default: time stamp) |
 
 ### Image injection
 
-The camera test needs an image uploaded to TestMu AI. Upload a JPG/PNG (max 10 MB) once:
+The camera test needs an image uploaded to TestMu AI (JPG/PNG, max 10 MB). Upload it once; the
+`lt://MEDIA...` URL is saved in `.lt_apps.json` and used automatically:
 
 ```powershell
-curl.exe -u "$($env:LT_USERNAME):$($env:LT_ACCESS_KEY)" -X POST "https://mobile-mgm.lambdatest.com/mfs/v1.0/media/upload" -F "media_file=@C:\path\to\photo.jpg" -F "type=image" -F "custom_id=afl_photo"
-$env:LT_MEDIA_URL = "lt://MEDIA..."   # media_url from the answer
+python upload_app.py --device-type real --media C:\path\to\photo.jpg
 ```
 
-If `LT_MEDIA_URL` is not set, the camera test is reported as `SKIPPED`.
+Or set it yourself: `$env:LT_MEDIA_URL = "lt://MEDIA..."`. With no image, the camera test is `SKIPPED`.
 
 ### Local check (your own emulator)
 
@@ -113,6 +114,26 @@ The 3 cloud-only tests (camera injection, biometric, network throttling) are ski
 | `tests/test_gestures.py` | scroll to item, swipe, long press, drag and drop (W3C actions) |
 | `tests/test_device.py` | WebView context switch, set location, clipboard, notification shade, rotation, background/terminate/activate app, push/pull file, deep link, device info, screenshot + page source |
 | `tests/test_cloud.py` | camera image injection, biometric injection, network offline/online |
+
+## Parallel runs and the queue
+
+Everything runs in parallel: several Appium versions at once, and several tests inside each version.
+If you start more sessions than your TestMu AI plan allows, the extra ones wait in the TestMu AI queue.
+If the queue itself is full, the test waits and tries again (up to 20 minutes) instead of failing.
+Each version writes its pytest output to `results\<run>\pytest-logs\`.
+
+## Devices (regex)
+
+`deviceName` and `platformVersion` in `config/matrix.yaml` are **regex**, so TestMu AI can give any
+free device that matches. This means less waiting in the queue:
+
+| Device type | deviceName | platformVersion |
+|---|---|---|
+| Real | `Galaxy S2[2-4].*\|Pixel [6-8].*` | `1[34]` (Android 13 or 14) |
+| Virtual | `Galaxy.*` | `13` |
+
+Each result saves the device TestMu AI really gave (for example `SM-S921B 14`), and the report lists them.
+To see all device names: `python run_matrix.py --list-devices`.
 
 ## Real vs virtual devices
 

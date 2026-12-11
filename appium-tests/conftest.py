@@ -41,6 +41,10 @@ def driver(request):
 
     drv = start_driver(name, extra)
     item.session_id = drv.session_id
+    caps = drv.capabilities or {}
+    item.actual_device = " ".join(str(x) for x in (
+        caps.get("deviceModel") or caps.get("deviceName") or caps.get("appium:deviceName") or "",
+        caps.get("platformVersion") or caps.get("appium:platformVersion") or "") if x).strip()
     yield drv
 
     failed = any(getattr(item, "rep_" + p, None) is not None and getattr(item, "rep_" + p).failed
@@ -101,6 +105,7 @@ def pytest_runtest_teardown(item, nextitem):
         "status": status,
         "message": message,
         "session_id": getattr(item, "session_id", None),
+        "actual_device": getattr(item, "actual_device", None),
         "duration_s": round((rep_call.duration if rep_call else 0) + rep_setup.duration, 1),
         "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }

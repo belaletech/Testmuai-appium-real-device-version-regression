@@ -47,3 +47,6 @@ class Run:
     results_dir = os.environ.get("AFL_RESULTS_DIR", str(ROOT / "results" / "adhoc"))
     local_hub = os.environ.get("AFL_LOCAL_HUB", "http://127.0.0.1:4723")
     media_url = os.environ.get("LT_MEDIA_URL", "")                    # lt://MEDIA... for image injection
+    if not media_url and (ROOT / ".lt_apps.json").exists():
+        import json as _json
+        media_url = _json.loads((ROOT / ".lt_apps.json").read_text()).get("media", "")

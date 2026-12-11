@@ -36,16 +36,18 @@ uiautomator2_driver_from_doc:
   3.5.2: 8.7.0
   3.9.0: 8.7.2
 
-# Devices. Change these to any device from your TestMu AI device list
-# (python run_matrix.py --list-devices). Same model on both is best for the
-# real vs virtual comparison. "Galaxy A33 5G / 13" is the emulator example in
+# Devices. deviceName and platformVersion are REGEX: TestMu AI picks any free
+# device that matches, so tests wait less in the queue.
+# See the device list with: python run_matrix.py --list-devices
+# Real: Android 13/14 phones (Galaxy S22-S24, Pixel 6-8) from the TestMu AI real device list.
+# Virtual: "Galaxy A33 5G / 13" is the example in
 # https://www.testmuai.com/support/docs/app-automation-on-emulators-simulators.md
 devices:
   real:
-    deviceName: Galaxy A33 5G
-    platformVersion: "13"
+    deviceName: "Galaxy S2[2-4].*|Pixel [6-8].*"
+    platformVersion: "1[34]"
   virtual:
-    deviceName: Galaxy A33 5G
+    deviceName: "Galaxy.*"
     platformVersion: "13"
   local:
     deviceName: Android Emulator

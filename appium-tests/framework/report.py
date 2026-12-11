@@ -93,7 +93,10 @@ def _section(doc, kind, tests, versions):
     doc.title(SECTION[kind], 2)
     vlist = sorted({t["appium_version"] for t in recs}, key=_vkey)
     device = recs[0]["device"]
-    doc.para("Device: {}. Appium versions run: {}.".format(device or "-", ", ".join(vlist)))
+    used = sorted({t["actual_device"] for t in recs if t.get("actual_device")})
+    doc.para("Device asked (regex): {}. Appium versions run: {}.".format(device or "-", ", ".join(vlist)))
+    if used:
+        doc.para("Devices TestMu AI gave: {}.".format(", ".join(used)))
 
     doc.title("Appium and UiAutomator2 versions", 3)
     rows = []
@@ -118,8 +121,9 @@ def _section(doc, kind, tests, versions):
     problems = [t for t in recs if t["status"] in BUGS + ("FAIL (docs unclear)",)]
     doc.title("Failures", 3)
     if problems:
-        doc.table(["Appium", "Test", "Status", "Session ID", "Message"],
-                  [[t["appium_version"], t["test"], t["status"], t.get("session_id") or "-", t["message"]]
+        doc.table(["Appium", "Test", "Status", "Device", "Session ID", "Message"],
+                  [[t["appium_version"], t["test"], t["status"], t.get("actual_device") or "-",
+                    t.get("session_id") or "-", t["message"]]
                    for t in sorted(problems, key=lambda t: (_vkey(t["appium_version"]), t["test"]))])
     else:
         doc.para("No failures.")
