@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# Test matrix for TestMu AI (formerly LambdaTest) Appium version regression.
+# Every value marked "doc" comes from the TestMu AI docs (links below).
+# ---------------------------------------------------------------------------
+
+hub_url: https://mobile-hub.lambdatest.com/wd/hub
+api_base: https://mobile-api.lambdatest.com/mobile-automation/api/v1
+upload_url:
+  real: https://manual-api.lambdatest.com/app/upload/realDevice
+  virtual: https://manual-api.lambdatest.com/app/upload/virtualDevice
+
+# doc: https://www.testmuai.com/support/docs/supported-appium-versions/
+appium_versions:
+  real:    [1.21.0, 1.22.0, 1.22.3, 2.0.0, 2.1.3, 2.2.1, 2.3.0, 2.4.1, 2.5.4, 2.6.0,
+            2.10.3, 2.11.2, 2.11.4, 2.12.1, 3.0.2, 3.5.2, 3.9.0]
+  virtual: [1.21.0, 1.22.3, 2.0.0, 2.1.3, 2.16.2]
+
+# doc: "Supported Driver Versions" table (Android column).
+# 2.16.2 is NOT in this table: its real driver version is read from the Appium log.
+uiautomator2_driver_from_doc:
+  1.21.0: 1.65.0
+  1.22.0: 1.69.0
+  1.22.3: 1.70.1
+  2.0.0: 2.27.0
+  2.1.3: 2.32.3
+  2.2.1: 2.32.3
+  2.3.0: 2.35.0
+  2.4.1: 2.35.0
+  2.5.4: 3.5.1
+  2.6.0: 3.5.1
+  2.10.3: 3.5.3
+  2.11.2: 3.7.2
+  2.11.4: 3.7.11
+  2.12.1: 3.8.0
+  3.0.2: 3.8.0
+  3.5.2: 8.7.0
+  3.9.0: 8.7.2
+
+# Devices. Change these to any device from your TestMu AI device list
+# (python run_matrix.py --list-devices). Same model on both is best for the
+# real vs virtual comparison. "Galaxy A33 5G / 13" is the emulator example in
+# https://www.testmuai.com/support/docs/app-automation-on-emulators-simulators.md
+devices:
+  real:
+    deviceName: Galaxy A33 5G
+    platformVersion: "13"
+  virtual:
+    deviceName: Galaxy A33 5G
+    platformVersion: "13"
+  local:
+    deviceName: Android Emulator
+    platformVersion: ""
+
+# Can the feature run on a TestMu AI virtual device (emulator)?
+#   yes     -> docs say it works (or it is plain Appium). A fail is a BUG.
+#   no      -> docs say real devices only. Report "NOT SUPPORTED (virtual)", not a fail.
+#   unclear -> docs do not say. A fail is reported as "FAIL (docs unclear)", not counted as a bug.
+# testmu_only: the feature is a TestMu AI cloud feature, so it is skipped on a local run.
+features:
+  launch:              {virtual: yes}
+  locators:            {virtual: yes}
+  login:               {virtual: yes}
+  keyboard:            {virtual: yes}
+  toast:               {virtual: yes}
+  alert:               {virtual: yes}
+  gestures_scroll:     {virtual: yes}
+  gestures_swipe:      {virtual: yes}
+  gestures_long_press: {virtual: yes}
+  gestures_drag:       {virtual: yes}
+  webview:             {virtual: yes}
+  geolocation:         {virtual: yes}
+  clipboard:           {virtual: yes}
+  notification:        {virtual: yes}
+  orientation:         {virtual: yes}
+  app_lifecycle:       {virtual: yes}
+  file_transfer:       {virtual: yes}
+  deep_link:           {virtual: yes}
+  device_info:         {virtual: yes}
+  screenshot:          {virtual: yes}
+  about:               {virtual: yes}
+  image_injection:
+    virtual: yes
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/camera-image-injection.md - 'For virtual devices this feature is available on Android App Automation Testing.'"
+  biometric:
+    virtual: no
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/biometric-authentication.md - 'supports Biometric Authentication for real devices (iOS and android)'"
+  network_throttling:
+    virtual: unclear
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/app-auto-network-throttling.md - no word on emulators"

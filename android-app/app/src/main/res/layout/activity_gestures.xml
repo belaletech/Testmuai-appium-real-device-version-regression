@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/screen_title" style="@style/AflTitle" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:contentDescription="screen_title" android:text="Gestures" />
+
+    <TextView android:id="@+id/long_press_target" android:layout_width="match_parent" android:layout_height="56dp"
+        android:layout_marginTop="12dp" android:background="@drawable/card_bg" android:contentDescription="long_press_target"
+        android:gravity="center" android:text="Long press me" android:textColor="@color/cat_gestures" android:textStyle="bold" />
+
+    <FrameLayout android:id="@+id/drag_area" android:layout_width="match_parent" android:layout_height="150dp"
+        android:layout_marginTop="12dp">
+        <TextView android:id="@+id/drag_source" android:layout_width="90dp" android:layout_height="90dp"
+            android:layout_gravity="start|center_vertical" android:background="@color/brand_primary"
+            android:contentDescription="drag_source" android:gravity="center" android:text="Drag" android:textColor="@color/white" />
+        <TextView android:id="@+id/drop_target" android:layout_width="120dp" android:layout_height="120dp"
+            android:layout_gravity="end|center_vertical" android:background="@drawable/drop_zone"
+            android:contentDescription="drop_target" android:gravity="center" android:text="Drop here" />
+    </FrameLayout>
+
+    <TextView android:id="@+id/gesture_result" style="@style/AflResult" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:contentDescription="gesture_result" android:text="No gesture yet" />
+
+    <ListView android:id="@+id/gesture_list" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_marginTop="12dp" android:layout_weight="1" android:contentDescription="gesture_list" />
+</LinearLayout>

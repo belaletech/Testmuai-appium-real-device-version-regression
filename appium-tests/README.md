@@ -1,0 +1,183 @@
+# Appium tests: TestMu AI version regression
+
+Python + pytest tests for the **AppiumFeatureLab** app. They run the same feature tests on every
+Appium version that TestMu AI (formerly LambdaTest) supports, on **real devices**, **virtual devices
+(emulators)** or both, and then make one report.
+
+**Author:** Belal Ahmad (belaletech)
+
+## Flow
+
+```mermaid
+flowchart TD
+    A["run_matrix.py --device-type real | virtual | both"] --> B["Read config/matrix.yaml<br/>versions, device, feature support"]
+    B --> C{"Next device type<br/>+ Appium version"}
+    C --> D["pytest runs each test<br/>(new session each test)"]
+    D --> E{"Feature works on<br/>this device type?<br/>(docs)"}
+    E -->|"no (virtual)"| F["NOT SUPPORTED (virtual)<br/>no session opened"]
+    E -->|"yes / unclear"| G["Open session on TestMu AI<br/>isRealMobile true / false<br/>appiumVersion = X"]
+    G --> H["Run test, mark lambda-status"]
+    H --> I["Save result JSON"]
+    F --> I
+    I --> C
+    C -->|"after each version"| J["GET Appium log of one session<br/>read Appium + UiAutomator2 version"]
+    J --> C
+    C -->|"all done"| K["report.md + report.html"]
+```
+
+## Setup (Windows PowerShell)
+
+```powershell
+cd appium-tests
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# TestMu AI login (Profile > Account Settings). Never commit these.
+$env:LT_USERNAME = "your_username"
+$env:LT_ACCESS_KEY = "your_access_key"
+```
+
+Build the app first (see `..\android-app\README.md`), then upload it. Real and virtual devices
+have different upload links, so `both` uploads it twice and saves the two `lt://APP...` URLs in
+`.lt_apps.json` (this file is git-ignored):
+
+```powershell
+python upload_app.py --device-type both
+```
+
+## Run
+
+```powershell
+# Everything: all real versions + all virtual versions + compare table
+python run_matrix.py --device-type both
+
+# Only real devices, or only emulators
+python run_matrix.py --device-type real
+python run_matrix.py --device-type virtual
+
+# Some versions only
+python run_matrix.py --device-type virtual --versions 2.1.3,2.16.2
+
+# Some tests only (pytest -k)
+python run_matrix.py --device-type real -k "login or about"
+
+# 3 sessions at the same time (keep within your TestMu AI plan)
+python run_matrix.py --device-type both --workers 3
+
+# Rebuild a report from an old run
+python run_matrix.py --report-only results\20261211-210000
+
+# See TestMu AI device names
+python run_matrix.py --list-devices
+```
+
+| Option | Meaning |
+|---|---|
+| `--device-type` | `real`, `virtual`, `both` (default) or `local` |
+| `--versions` | Comma list. Default: all versions for that device type in `config/matrix.yaml` |
+| `-k` | pytest filter by test name |
+| `--workers` | Parallel sessions per version (uses pytest-xdist) |
+| `--app-real`, `--app-virtual` | App URLs. Default: `$env:LT_APP_URL_REAL` / `$env:LT_APP_URL_VIRTUAL`, then `.lt_apps.json` |
+| `--run-name` | Folder name under `results\` (default: time stamp) |
+
+### Image injection
+
+The camera test needs an image uploaded to TestMu AI. Upload a JPG/PNG (max 10 MB) once:
+
+```powershell
+curl.exe -u "$($env:LT_USERNAME):$($env:LT_ACCESS_KEY)" -X POST "https://mobile-mgm.lambdatest.com/mfs/v1.0/media/upload" -F "media_file=@C:\path\to\photo.jpg" -F "type=image" -F "custom_id=afl_photo"
+$env:LT_MEDIA_URL = "lt://MEDIA..."   # media_url from the answer
+```
+
+If `LT_MEDIA_URL` is not set, the camera test is reported as `SKIPPED`.
+
+### Local check (your own emulator)
+
+Use this to check the tests before using cloud minutes. You need Appium 2 or 3 with the
+UiAutomator2 driver, and an emulator running.
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+appium --allow-insecure "uiautomator2:chromedriver_autodownload"   # in a second window
+python run_matrix.py --device-type local
+```
+
+The 3 cloud-only tests (camera injection, biometric, network throttling) are skipped locally.
+
+## What the tests cover (26 tests)
+
+| File | Tests |
+|---|---|
+| `tests/test_basics.py` | app launch, 5 locator strategies, login valid/invalid, keyboard hide, toast, alert accept/dismiss, **About screen** |
+| `tests/test_gestures.py` | scroll to item, swipe, long press, drag and drop (W3C actions) |
+| `tests/test_device.py` | WebView context switch, set location, clipboard, notification shade, rotation, background/terminate/activate app, push/pull file, deep link, device info, screenshot + page source |
+| `tests/test_cloud.py` | camera image injection, biometric injection, network offline/online |
+
+## Real vs virtual devices
+
+Emulator capabilities follow the TestMu AI emulator doc:
+hub `https://mobile-hub.lambdatest.com/wd/hub`, `isRealMobile: false` in `lt:options`,
+and the app uploaded to `.../app/upload/virtualDevice`. Real devices use `isRealMobile: true`
+and `.../app/upload/realDevice`. `appiumVersion` is sent inside `lt:options`. The report shows the
+Appium version **read from the log**, so you can see if the requested version was really used.
+
+Feature support on emulators (from `config/matrix.yaml`):
+
+| Feature | Virtual devices | Doc |
+|---|---|---|
+| Camera image injection | Supported, so a fail is a bug | [camera-image-injection](https://www.testmuai.com/support/docs/camera-image-injection.md): "For virtual devices this feature is available on Android App Automation" |
+| Biometric injection | **NOT SUPPORTED (virtual)**: not run, not a fail | [biometric-authentication](https://www.testmuai.com/support/docs/biometric-authentication.md): "for real devices (iOS and android)" |
+| Network throttling | Unclear: a fail shows as `FAIL (docs unclear)`, not a bug | [app-auto-network-throttling](https://www.testmuai.com/support/docs/app-auto-network-throttling.md) does not mention emulators |
+| All other tests | Plain Appium, so a fail is a bug | - |
+
+## The report
+
+Each run makes `results\<run>\report.md` and `report.html`:
+
+1. **Summary**: counts per device type.
+2. **Real Devices**: version table (Appium asked, Appium in log, UiAutomator2 from doc, UiAutomator2 from log, note), result grid (test × version), and the failures with session IDs.
+3. **Virtual Devices**: the same. Appium 2.16.2 gets the note **"driver version not listed in doc"**.
+4. **Real vs Virtual**: one row per Appium version that ran on both, with pass counts and every test that differs.
+
+| Status | Meaning | Counted as a bug? |
+|---|---|---|
+| PASS | Worked | No |
+| FAIL | Docs say it should work, and it did not | **Yes** |
+| ERROR | Session or setup broke (for example, the version did not start) | **Yes** |
+| FAIL (docs unclear) | Failed, but the docs do not say if it works here | No, check it by hand |
+| NOT SUPPORTED (virtual) | Docs say real devices only | No |
+| SKIPPED | Not run (for example, no `LT_MEDIA_URL`) | No |
+
+The Appium log for each version is saved in `results\<run>\appium-logs\`.
+
+## Add a test for a new feature
+
+1. Add the screen to the app (see `..\android-app\README.md`).
+2. Add the feature to `config/matrix.yaml` under `features:` and say whether it works on virtual devices.
+3. Write the test:
+   ```python
+   @pytest.mark.feature("your_id")
+   def test_your_feature(driver):
+       app.open_tile(driver, "your_id")
+       app.el(driver, "btn_something").click()
+       app.wait_text(driver, "result_box", "expected text")
+   ```
+   For extra TestMu AI caps, add `@pytest.mark.lt_caps(capName=value)`.
+
+## Files
+
+```text
+appium-tests/
+├── config/matrix.yaml       versions, driver table, devices, feature support
+├── conftest.py              session per test, support checks, result JSON
+├── framework/
+│   ├── settings.py          reads config + env
+│   ├── driver_factory.py    capabilities + session start
+│   ├── app.py               helpers: el(), acc(), open_tile(), wait_text()
+│   ├── lt_api.py            TestMu AI API: upload, Appium log, device list
+│   └── report.py            report.md + report.html
+├── tests/                   test cases
+├── run_matrix.py            runs the version matrix
+└── upload_app.py            uploads the APK (real / virtual)
+```

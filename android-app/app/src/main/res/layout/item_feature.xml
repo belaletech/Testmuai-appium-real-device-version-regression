@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One feature card. contentDescription is set in code to "tile_<feature id>". -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/feature_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_margin="6dp" android:clickable="true" android:focusable="true"
+    app:cardBackgroundColor="@color/surface" app:cardCornerRadius="20dp" app:cardElevation="2dp"
+    app:strokeColor="@color/divider" app:strokeWidth="1dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="148dp" android:orientation="vertical" android:padding="16dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <FrameLayout android:id="@+id/feature_icon_bg" android:layout_width="44dp" android:layout_height="44dp"
+                android:background="@drawable/icon_circle">
+                <ImageView android:id="@+id/feature_icon" android:layout_width="24dp" android:layout_height="24dp"
+                    android:layout_gravity="center" android:importantForAccessibility="no" app:tint="@color/white" />
+            </FrameLayout>
+            <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/feature_tag" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:background="@drawable/tag_bg" android:paddingStart="8dp" android:paddingTop="3dp"
+                android:paddingEnd="8dp" android:paddingBottom="3dp" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView android:id="@+id/feature_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:textColor="@color/text_primary" android:textSize="17sp"
+            android:textStyle="bold" />
+        <TextView android:id="@+id/feature_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:maxLines="2" android:textColor="@color/text_secondary" android:textSize="13sp" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/screen_title" style="@style/AflTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:contentDescription="screen_title" android:text="Login" />
+    <com.google.android.material.textfield.TextInputLayout style="@style/AflField" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Username">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/input_username" android:layout_width="match_parent" android:layout_height="wrap_content" android:contentDescription="input_username" android:inputType="text" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout style="@style/AflField" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Password">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/input_password" android:layout_width="match_parent" android:layout_height="wrap_content" android:contentDescription="input_password" android:inputType="textPassword" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/btn_login" style="@style/AflButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:contentDescription="btn_login" android:text="Log in" />
+    <TextView android:id="@+id/login_result" style="@style/AflResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:contentDescription="login_result" android:text="Use admin / admin123" />
+</LinearLayout>
+</ScrollView>

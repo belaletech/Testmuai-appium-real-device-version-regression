@@ -1,0 +1,49 @@
+"""Reads config/matrix.yaml and the run settings that run_matrix.py passes as env vars."""
+import os
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+MATRIX = yaml.safe_load((ROOT / "config" / "matrix.yaml").read_text(encoding="utf-8"))
+
+# YAML reads 1.21.0 as a string but 2.0 style keys could be floats; force strings.
+MATRIX["appium_versions"] = {k: [str(v) for v in vs] for k, vs in MATRIX["appium_versions"].items()}
+MATRIX["uiautomator2_driver_from_doc"] = {str(k): str(v) for k, v in MATRIX["uiautomator2_driver_from_doc"].items()}
+
+APP_PACKAGE = "com.belaletech.appiumfeaturelab"
+
+
+def feature_info(feature):
+    return MATRIX["features"].get(feature, {"virtual": "yes"})
+
+
+def virtual_support(feature):
+    """Returns 'yes', 'no' or 'unclear'. YAML turns yes/no into True/False."""
+    value = feature_info(feature).get("virtual", "yes")
+    if value is True:
+        return "yes"
+    if value is False:
+        return "no"
+    return str(value)
+
+
+def credentials():
+    user = os.environ.get("LT_USERNAME", "")
+    key = os.environ.get("LT_ACCESS_KEY", "")
+    if not user or not key:
+        raise RuntimeError("LT_USERNAME and LT_ACCESS_KEY must be set (see README).")
+    return user, key
+
+
+class Run:
+    """Settings for one pytest run (one device type + one Appium version)."""
+    device_type = os.environ.get("AFL_DEVICE_TYPE", "local")          # real | virtual | local
+    appium_version = os.environ.get("AFL_APPIUM_VERSION", "local")
+    app = os.environ.get("AFL_APP", "")                                # lt://APP... or local .apk path
+    device_name = os.environ.get("AFL_DEVICE_NAME", "")
+    platform_version = os.environ.get("AFL_PLATFORM_VERSION", "")
+    build = os.environ.get("AFL_BUILD", "AppiumFeatureLab regression")
+    results_dir = os.environ.get("AFL_RESULTS_DIR", str(ROOT / "results" / "adhoc"))
+    local_hub = os.environ.get("AFL_LOCAL_HUB", "http://127.0.0.1:4723")
+    media_url = os.environ.get("LT_MEDIA_URL", "")                    # lt://MEDIA... for image injection

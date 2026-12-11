@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AppiumFeatureLab WebView</title>
+  <style>
+    body { font-family: sans-serif; padding: 16px; color: #000; }
+    h2 { color: #6200EE; }
+    input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #0EBAC5; border-radius: 10px; box-sizing: border-box; }
+    button { margin-top: 12px; width: 100%; padding: 14px; font-size: 16px; font-weight: bold; color: #fff;
+             background: #0EBAC5; border: none; border-radius: 10px; text-transform: uppercase; }
+    #web_output { margin-top: 16px; padding: 12px; background: #F5F7F8; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <h2 id="web_title">Hello from the WebView</h2>
+  <input id="web_name" type="text" placeholder="Type your name">
+  <button id="web_submit" onclick="document.getElementById('web_output').innerText = 'Hello, ' + document.getElementById('web_name').value + '!'">Submit</button>
+  <div id="web_output">Waiting for input</div>
+</body>
+</html>

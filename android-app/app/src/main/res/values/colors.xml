@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AppiumFeatureLab palette (original design). -->
+<resources>
+    <color name="brand_primary">#FF4F46E5</color>      <!-- indigo -->
+    <color name="brand_primary_dark">#FF3730A3</color>
+    <color name="brand_gradient_start">#FF312E81</color>
+    <color name="brand_gradient_end">#FF7C3AED</color>
+    <color name="brand_accent">#FF06B6D4</color>       <!-- cyan -->
+
+    <color name="bg">#FFF4F5FB</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="text_primary">#FF111827</color>
+    <color name="text_secondary">#FF6B7280</color>
+    <color name="divider">#FFE5E7EB</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="white_70">#B3FFFFFF</color>
+    <color name="white_20">#33FFFFFF</color>
+
+    <!-- one colour per feature category -->
+    <color name="cat_basics">#FF4F46E5</color>
+    <color name="cat_gestures">#FF0EA5E9</color>
+    <color name="cat_web">#FF8B5CF6</color>
+    <color name="cat_device">#FF10B981</color>
+    <color name="cat_system">#FFF59E0B</color>
+    <color name="cat_cloud">#FFEC4899</color>
+    <color name="cat_info">#FF64748B</color>
+
+    <color name="ok">#FF059669</color>
+    <color name="bad">#FFDC2626</color>
+</resources>

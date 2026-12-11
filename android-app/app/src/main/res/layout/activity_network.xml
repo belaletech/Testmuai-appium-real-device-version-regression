@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/screen_title" style="@style/AflTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:contentDescription="screen_title" android:text="Network" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btn_check_network" style="@style/AflButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:contentDescription="btn_check_network" android:text="Check network" />
+    <TextView android:id="@+id/network_status" style="@style/AflResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:contentDescription="network_status" android:text="Status: unknown" />
+    <TextView android:id="@+id/network_result" style="@style/AflResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:contentDescription="network_result" android:text="Request: not sent" />
+</LinearLayout>
+</ScrollView>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- hexagon -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="5"
+        android:strokeLineJoin="round" android:pathData="M54,28 L76,40.5 L76,67.5 L54,80 L32,67.5 L32,40.5 Z" />
+    <!-- check mark -->
+    <path android:fillColor="#00000000" android:strokeColor="#FF06B6D4" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M43,54 L51,62 L66,46" />
+</vector>

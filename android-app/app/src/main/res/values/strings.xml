@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AppiumFeatureLab</string>
+    <string name="tagline">Appium feature playground</string>
+    <string name="search_hint">Search features</string>
+    <string name="nav_home">Features</string>
+    <string name="nav_about">About</string>
+</resources>
