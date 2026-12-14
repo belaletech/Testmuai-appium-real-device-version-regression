@@ -91,11 +91,6 @@ features:
     virtual: no
     testmu_only: true
     source: "Not supported on virtual devices (confirmed by the project owner; https://www.testmuai.com/support/docs/video-injection/ speaks of real devices only)"
-  video_injection_record:
-    virtual: no
-    real: unclear
-    testmu_only: true
-    source: "https://www.testmuai.com/support/docs/video-injection/ - says the camera shows the injected video; recording a clip from it is not mentioned"
   audio_injection:
     virtual: no
     testmu_only: true

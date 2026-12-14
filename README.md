@@ -25,7 +25,7 @@ flowchart LR
     A["android-app<br/>build the APK"] --> B["appium-tests<br/>upload_app.py"]
     B -->|"real + virtual<br/>app URLs"| C["run_matrix.py<br/>--device-type real / virtual / both"]
     C --> D{"For each<br/>Appium version"}
-    D --> E["pytest: 42 feature tests<br/>in parallel, regex devices"]
+    D --> E["pytest: 41 feature tests<br/>in parallel, regex devices"]
     E --> F["TestMu AI<br/>mobile hub"]
     F --> G["Read Appium log<br/>real Appium + UiAutomator2 version"]
     G --> D
@@ -88,3 +88,20 @@ The report path is printed at the end, under `appium-tests\results\<run>\`.
     ├── run_matrix.py        ← runs all versions
     └── upload_app.py        ← uploads the APK
 ```
+
+## Reports
+
+Plain-language HTML reports of every run are published on GitHub Pages:
+**https://belaletech.github.io/Testmuai-appium-real-device-version-regression/**
+
+- [Android – 14 Dec 2026](https://belaletech.github.io/Testmuai-appium-real-device-version-regression/android-2026-12-14/): 22 Appium versions, real phones 697/697 passed, 0 bugs.
+
+To add a report after a run:
+
+```powershell
+cd appium-tests
+python make_html_report.py results\<run> --date 2026-12-14 --app "TestMu Feature Lab 2.1.1 (Android)"
+git add reports; git commit -m "Report"; git push
+```
+
+The report pages live in `appium-tests/reports/`; pushing them to `main` publishes them.

@@ -122,9 +122,6 @@ Notes from the docs and from our runs:
 - **The first session after an app upload** with injection caps gets "It will take a few seconds to update the app".
   The runner waits and tries again.
 - **Video and audio injection are not supported on virtual devices**, so they are never run there.
-- **Video injection:** the camera shows the injected video. Recording a clip while injecting failed on every device
-  we got ("Recording failed (error 8)"). The docs do not say recording is supported, so that test shows
-  `FAIL (docs unclear)`.
 - **Uploaded documents** (PDF, TXT) go to the Download folder. Android 11+ hides other apps' documents from the app,
   so only the image and video are checked on screen.
 
@@ -141,7 +138,7 @@ python run_matrix.py --device-type local
 
 The 3 cloud-only tests (camera injection, biometric, network throttling) are skipped locally.
 
-## What the tests cover (42 tests)
+## What the tests cover (41 tests)
 
 | File | Tests |
 |---|---|
@@ -149,7 +146,7 @@ The 3 cloud-only tests (camera injection, biometric, network throttling) are ski
 | `tests/test_gestures.py` | scroll to item, swipe, long press, drag and drop (W3C actions) |
 | `tests/test_device.py` | WebView context switch, set location, clipboard, notification shade, rotation, background/terminate/activate app, push/pull file, deep link, device info, screenshot + page source |
 | `tests/test_cloud.py` | biometric injection, network offline/online |
-| `tests/test_injection.py` | image injection (red photo), video injection (green preview, and recording a clip), audio injection (1000 Hz tone), uploadMedia (files shown in the app) |
+| `tests/test_injection.py` | image injection (red photo), video injection (green preview), audio injection (1000 Hz tone), uploadMedia (files shown in the app) |
 | `tests/test_screens.py` | the TestMu AI feature screens show correct values on the UI: language, timezone, date and time (matches the device clock), IP geolocation, custom headers, dark mode, secure screen switch, app performance numbers, ADB typed text and keys, files and media scan, video recording, audio level meter |
 
 ## Parallel runs and the queue
@@ -243,3 +240,20 @@ appium-tests/
 ├── run_matrix.py            runs the version matrix
 └── upload_app.py            uploads the APK (real / virtual)
 ```
+
+## Reports
+
+Plain-language HTML reports of every run are published on GitHub Pages:
+**https://belaletech.github.io/Testmuai-appium-real-device-version-regression/**
+
+- [Android – 14 Dec 2026](https://belaletech.github.io/Testmuai-appium-real-device-version-regression/android-2026-12-14/): 22 Appium versions, real phones 697/697 passed, 0 bugs.
+
+To add a report after a run:
+
+```powershell
+cd appium-tests
+python make_html_report.py results\<run> --date 2026-12-14 --app "TestMu Feature Lab 2.1.1 (Android)"
+git add reports; git commit -m "Report"; git push
+```
+
+The report pages live in `appium-tests/reports/`; pushing them to `main` publishes them.

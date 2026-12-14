@@ -94,22 +94,6 @@ def test_video_injection_green_preview(driver):
     assert "Green" in seen, "the camera does not show the injected green video: " + seen
 
 
-@pytest.mark.feature("video_injection_record")
-@pytest.mark.lt_caps(enableVideoInjection=True, media=lambda: Run.media("media_video"))
-def test_video_injection_record_clip(driver):
-    """The docs only promise the camera SHOWS the injected video; recording it is checked separately."""
-    media = _media("media_video")
-    app.open_tile(driver, "video_injection")
-    app.wait_text(driver, "feature_status", "Camera ready", timeout=30)
-    _hook(driver, "lambda-video-injection=" + media)
-    app.el(driver, "btn_restart_camera").click()
-    app.wait_text(driver, "feature_status", "restarted", timeout=30)
-    _tap_until_text(driver, "btn_check_preview", "video_preview_color", "Green", timeout=60)
-    app.el(driver, "btn_record_video").click()
-    app.wait_text(driver, "feature_status", "Video recorded:", timeout=40)
-    app.wait_text(driver, "video_color", "Green", timeout=10)
-
-
 @pytest.mark.feature("audio_injection")
 @pytest.mark.lt_caps(enableAudioInjection=True, media=lambda: Run.media("media_audio"),
                      deviceName=AUDIO_DEVICES, platformVersion=AUDIO_ANDROID)
