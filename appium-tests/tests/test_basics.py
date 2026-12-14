@@ -96,8 +96,7 @@ def test_about_screen(driver):
     assert re.match(r"Version \d+\.\d+\.\d+ \(\d+\)", app.text_of(driver, "about_version"))
     assert app.acc(driver, "about_developer").text == "Belal Ahmad"
     assert app.acc(driver, "about_github").text == "github.com/belaletech"
-    assert app.acc(driver, "about_repo").text == "belaletech/-TestMu-Feature-Lab-apk"
-    assert app.acc(driver, "about_tests_repo").text == "belaletech/Testmuai-appium-real-device-version-regression"
+    assert not driver.find_elements("accessibility id", "about_repo"), "About should show developer details only"
     assert app.acc(driver, "about_linkedin").text == "in/belaletech"
     assert app.text_of(driver, "about_built_for") == \
         "Built for TestMu AI (formerly LambdaTest) Appium version regression"
