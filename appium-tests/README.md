@@ -1,6 +1,6 @@
 # Appium tests: TestMu AI version regression
 
-Python + pytest tests for the **AppiumFeatureLab** app. They run the same feature tests on every
+Python + pytest tests for the **TestMu Feature Lab** app. They run the same feature tests on every
 Appium version that TestMu AI (formerly LambdaTest) supports, on **real devices**, **virtual devices
 (emulators)** or both, and then make one report.
 
@@ -38,7 +38,7 @@ $env:LT_USERNAME = "your_username"
 $env:LT_ACCESS_KEY = "your_access_key"
 ```
 
-Build the app first (see `..\android-app\README.md`), then upload it. Real and virtual devices
+Build the app first. Its code is in its own repo, [belaletech/-TestMu-Feature-Lab-apk](https://github.com/belaletech/-TestMu-Feature-Lab-apk); clone it into `..\android-app` (see its README), then upload it. Real and virtual devices
 have different upload links, so `both` uploads it twice and saves the two `lt://APP...` URLs in
 `.lt_apps.json` (this file is git-ignored):
 
@@ -106,7 +106,7 @@ python run_matrix.py --device-type local
 
 The 3 cloud-only tests (camera injection, biometric, network throttling) are skipped locally.
 
-## What the tests cover (26 tests)
+## What the tests cover (38 tests)
 
 | File | Tests |
 |---|---|
@@ -114,6 +114,7 @@ The 3 cloud-only tests (camera injection, biometric, network throttling) are ski
 | `tests/test_gestures.py` | scroll to item, swipe, long press, drag and drop (W3C actions) |
 | `tests/test_device.py` | WebView context switch, set location, clipboard, notification shade, rotation, background/terminate/activate app, push/pull file, deep link, device info, screenshot + page source |
 | `tests/test_cloud.py` | camera image injection, biometric injection, network offline/online |
+| `tests/test_screens.py` | the TestMu AI feature screens show correct values on the UI: language, timezone, date and time (matches the device clock), IP geolocation, custom headers, dark mode, secure screen switch, app performance numbers, ADB typed text and keys, files and media scan, video recording, audio level meter |
 
 ## Parallel runs and the queue
 
@@ -174,7 +175,7 @@ The Appium log for each version is saved in `results\<run>\appium-logs\`.
 
 ## Add a test for a new feature
 
-1. Add the screen to the app (see `..\android-app\README.md`).
+1. Add the screen to the app (see the [app README](https://github.com/belaletech/-TestMu-Feature-Lab-apk#add-a-new-feature-3-steps)).
 2. Add the feature to `config/matrix.yaml` under `features:` and say whether it works on virtual devices.
 3. Write the test:
    ```python
@@ -182,7 +183,7 @@ The Appium log for each version is saved in `results\<run>\appium-logs\`.
    def test_your_feature(driver):
        app.open_tile(driver, "your_id")
        app.el(driver, "btn_something").click()
-       app.wait_text(driver, "result_box", "expected text")
+       app.wait_text(driver, "feature_status", "expected text")
    ```
    For extra TestMu AI caps, add `@pytest.mark.lt_caps(capName=value)`.
 

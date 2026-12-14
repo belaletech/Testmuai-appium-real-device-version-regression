@@ -5,17 +5,17 @@ on **real devices** and on **virtual devices (emulators)**.
 
 **Author:** Belal Ahmad (belaletech)
 
-This repo has **two separate projects**. Each one has its own README.
+There are **two separate projects in two GitHub repos**. Each one has its own README.
 
-| Folder | What it is | README |
+| Project | What it is | Where |
 |---|---|---|
-| [`android-app/`](android-app/) | **AppiumFeatureLab**: the Android test app. One screen per feature. | [android-app/README.md](android-app/README.md) |
-| [`appium-tests/`](appium-tests/) | The Appium tests (Python + pytest), the version runner and the report. | [appium-tests/README.md](appium-tests/README.md) |
+| **TestMu Feature Lab** (Android app) | The Android test app. 25 screens, one per TestMu AI / Appium feature, and each screen shows on the UI if its feature worked. | Its own repo: [belaletech/-TestMu-Feature-Lab-apk](https://github.com/belaletech/-TestMu-Feature-Lab-apk) |
+| **appium-tests** | The Appium tests (Python + pytest), the version runner and the report. | This repo: [`appium-tests/`](appium-tests/) ([README](appium-tests/README.md)) |
 
 <p>
-  <img src="android-app/docs/screenshots/splash.png" width="200" alt="Splash screen">
-  <img src="android-app/docs/screenshots/home.png" width="200" alt="Home screen">
-  <img src="android-app/docs/screenshots/about.png" width="200" alt="About screen">
+  <img src="https://raw.githubusercontent.com/belaletech/-TestMu-Feature-Lab-apk/main/docs/screenshots/splash.png" width="200" alt="Splash screen">
+  <img src="https://raw.githubusercontent.com/belaletech/-TestMu-Feature-Lab-apk/main/docs/screenshots/home.png" width="200" alt="Home screen">
+  <img src="https://raw.githubusercontent.com/belaletech/-TestMu-Feature-Lab-apk/main/docs/screenshots/about.png" width="200" alt="About screen">
 </p>
 
 ## How it works
@@ -25,14 +25,14 @@ flowchart LR
     A["android-app<br/>build the APK"] --> B["appium-tests<br/>upload_app.py"]
     B -->|"real + virtual<br/>app URLs"| C["run_matrix.py<br/>--device-type real / virtual / both"]
     C --> D{"For each<br/>Appium version"}
-    D --> E["pytest: 26 feature tests<br/>in parallel, regex devices"]
+    D --> E["pytest: 38 feature tests<br/>in parallel, regex devices"]
     E --> F["TestMu AI<br/>mobile hub"]
     F --> G["Read Appium log<br/>real Appium + UiAutomator2 version"]
     G --> D
     D -->|"all done"| H["report.md + report.html<br/>Real | Virtual | Real vs Virtual"]
 ```
 
-1. **Build the app** in `android-app` (one command).
+1. **Get and build the app** from its own repo, cloned into an `android-app` folder next to `appium-tests` (one command to build).
 2. **Upload** the APK to TestMu AI. Real and virtual devices use different upload links, so it is uploaded once for each.
 3. **Run** the tests for every Appium version in the docs list. Pick real, virtual or both with `--device-type`.
 4. After each version, the runner **reads the Appium log** of a session to see which Appium and UiAutomator2 versions really ran.
@@ -51,7 +51,8 @@ Appium 2.16.2 is not in the doc's driver table, so the report reads its UiAutoma
 ## Quick start (Windows PowerShell)
 
 ```powershell
-# 1. Build the app
+# 1. Get the app code (its own repo) and build it
+git clone https://github.com/belaletech/-TestMu-Feature-Lab-apk.git android-app
 cd android-app
 .\gradlew.bat assembleDebug
 cd ..
@@ -78,10 +79,7 @@ The report path is printed at the end, under `appium-tests\results\<run>\`.
 ```text
 .
 ├── README.md                ← you are here
-├── android-app/             ← AppiumFeatureLab (Kotlin, Android Gradle project)
-│   ├── README.md
-│   ├── app/src/main/java/.../FeatureRegistry.kt   ← add new features here
-│   └── docs/screenshots/
+├── android-app/             ← NOT in this repo: clone belaletech/-TestMu-Feature-Lab-apk here (git-ignored)
 └── appium-tests/            ← Python + pytest + Appium client
     ├── README.md
     ├── config/matrix.yaml   ← Appium versions, driver table, devices, feature support

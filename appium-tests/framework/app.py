@@ -1,4 +1,4 @@
-"""Small helpers for the AppiumFeatureLab app. Every element has a clear resource-id."""
+"""Small helpers for the TestMu Feature Lab app. Every element has a clear resource-id."""
 from appium.webdriver.common.appiumby import AppiumBy
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait

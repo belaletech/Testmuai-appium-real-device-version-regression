@@ -172,7 +172,7 @@ def build(run_dir):
     run_dir = Path(run_dir)
     tests, versions = _load(run_dir)
     doc = Doc()
-    doc.title("AppiumFeatureLab: Appium version regression on TestMu AI")
+    doc.title("TestMu Feature Lab: Appium version regression on TestMu AI")
     doc.para("Run: {} | Report made: {}".format(run_dir.name, time.strftime("%Y-%m-%d %H:%M")))
 
     doc.title("Summary", 2)
@@ -204,6 +204,6 @@ def build(run_dir):
 
     (run_dir / "report.md").write_text("\n".join(doc.md), encoding="utf-8")
     (run_dir / "report.html").write_text(
-        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>AppiumFeatureLab report</title><style>{}</style>"
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>TestMu Feature Lab report</title><style>{}</style>"
         "</head><body>{}</body></html>".format(CSS, "\n".join(doc.h)), encoding="utf-8")
     return "Report: {}\n        {}".format(run_dir / "report.md", run_dir / "report.html")

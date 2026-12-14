@@ -34,7 +34,7 @@ def build_caps(test_name, extra_lt_caps=None):
         "appiumVersion": Run.appium_version,
         "build": Run.build,
         "name": test_name,
-        "project": "AppiumFeatureLab",
+        "project": "TestMuFeatureLab",
         "autoGrantPermissions": True,
         "devicelog": True,
         "video": True,

@@ -1,5 +1,5 @@
 """
-Upload the AppiumFeatureLab APK to TestMu AI and save the app URLs to .lt_apps.json.
+Upload the TestMuFeatureLab APK to TestMu AI and save the app URLs to .lt_apps.json.
 
   python upload_app.py --device-type both
   python upload_app.py --device-type real --apk path\\to\\app-debug.apk
@@ -16,7 +16,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--device-type", choices=["real", "virtual", "both"], default="both")
     p.add_argument("--apk", default=str(DEFAULT_APK))
-    p.add_argument("--name", default="AppiumFeatureLab")
+    p.add_argument("--name", default="TestMuFeatureLab")
     p.add_argument("--media", help="also upload this JPG/PNG for camera image injection")
     a = p.parse_args()
 

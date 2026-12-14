@@ -11,7 +11,7 @@ MATRIX = yaml.safe_load((ROOT / "config" / "matrix.yaml").read_text(encoding="ut
 MATRIX["appium_versions"] = {k: [str(v) for v in vs] for k, vs in MATRIX["appium_versions"].items()}
 MATRIX["uiautomator2_driver_from_doc"] = {str(k): str(v) for k, v in MATRIX["uiautomator2_driver_from_doc"].items()}
 
-APP_PACKAGE = "com.belaletech.appiumfeaturelab"
+APP_PACKAGE = "com.belaletech.testmufeaturelab"
 
 
 def feature_info(feature):
@@ -43,7 +43,7 @@ class Run:
     app = os.environ.get("AFL_APP", "")                                # lt://APP... or local .apk path
     device_name = os.environ.get("AFL_DEVICE_NAME", "")
     platform_version = os.environ.get("AFL_PLATFORM_VERSION", "")
-    build = os.environ.get("AFL_BUILD", "AppiumFeatureLab regression")
+    build = os.environ.get("AFL_BUILD", "TestMuFeatureLab regression")
     results_dir = os.environ.get("AFL_RESULTS_DIR", str(ROOT / "results" / "adhoc"))
     local_hub = os.environ.get("AFL_LOCAL_HUB", "http://127.0.0.1:4723")
     media_url = os.environ.get("LT_MEDIA_URL", "")                    # lt://MEDIA... for image injection

@@ -1,5 +1,5 @@
 """
-Run the AppiumFeatureLab feature tests across Appium versions on TestMu AI.
+Run the TestMuFeatureLab feature tests across Appium versions on TestMu AI.
 
   python run_matrix.py --device-type real      # all real-device Appium versions
   python run_matrix.py --device-type virtual   # all emulator Appium versions
@@ -182,7 +182,7 @@ def main():
             "AFL_APP": app,
             "AFL_DEVICE_NAME": str(dev.get("deviceName", "")),
             "AFL_PLATFORM_VERSION": str(dev.get("platformVersion", "")),
-            "AFL_BUILD": "AppiumFeatureLab {} {} Appium {}".format(run_name, kind, version),
+            "AFL_BUILD": "TestMuFeatureLab {} {} Appium {}".format(run_name, kind, version),
             "AFL_RESULTS_DIR": str(run_dir),
         })
         workers = 1 if kind == "local" else args.workers

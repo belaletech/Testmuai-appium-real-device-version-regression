@@ -63,7 +63,7 @@ def test_notification_shade(driver):
     driver.open_notifications()
     try:
         app.wait(driver, 15).until(lambda d: d.find_element(
-            AppiumBy.XPATH, '//*[@text="Hello from AppiumFeatureLab notification"]'))
+            AppiumBy.XPATH, '//*[@text="Hello from TestMu Feature Lab notification"]'))
     finally:
         driver.back()
 
@@ -94,7 +94,7 @@ def test_background_terminate_activate(driver):
 @pytest.mark.feature("file_transfer")
 def test_push_and_pull_file(driver):
     path = "/sdcard/Download/afl_push_test.txt"
-    data = "AppiumFeatureLab push/pull {}".format(int(time.time())).encode()
+    data = "FeatureLab push/pull {}".format(int(time.time())).encode()
     driver.push_file(path, base64.b64encode(data).decode())
     assert base64.b64decode(driver.pull_file(path)) == data
 
@@ -102,8 +102,8 @@ def test_push_and_pull_file(driver):
 @pytest.mark.feature("deep_link")
 def test_deep_link_opens_about(driver):
     app.wait_home(driver)
-    driver.execute_script("mobile: deepLink", {"url": "appiumfeaturelab://about", "package": APP_PACKAGE})
-    assert app.text_of(driver, "about_app_name") == "AppiumFeatureLab"
+    driver.execute_script("mobile: deepLink", {"url": "featurelab://about", "package": APP_PACKAGE})
+    assert app.text_of(driver, "about_app_name") == "TestMu Feature Lab"
 
 
 @pytest.mark.feature("device_info")

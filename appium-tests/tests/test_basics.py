@@ -10,7 +10,7 @@ from framework import app
 @pytest.mark.feature("launch")
 def test_app_launch_home_screen(driver):
     app.wait_home(driver)
-    assert app.text_of(driver, "home_app_name") == "AppiumFeatureLab"
+    assert app.text_of(driver, "home_app_name") == "TestMu Feature Lab"
     assert re.match(r"\d+ features", app.text_of(driver, "home_feature_count"))
     app.acc(driver, "tile_login")
     app.acc(driver, "chip_all")
@@ -24,11 +24,11 @@ def test_locator_strategies(driver):
         "accessibility id": driver.find_element(AppiumBy.ACCESSIBILITY_ID, "home_app_name"),
         "xpath": driver.find_element(AppiumBy.XPATH, '//*[@content-desc="home_app_name"]'),
         "uiautomator": driver.find_element(
-            AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("AppiumFeatureLab")'),
+            AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("TestMu Feature Lab")'),
         "class name": driver.find_elements(AppiumBy.CLASS_NAME, "android.widget.TextView")[0],
     }
     for how in ("id", "accessibility id", "xpath", "uiautomator"):
-        assert found[how].text == "AppiumFeatureLab", how
+        assert found[how].text == "TestMu Feature Lab", how
     assert found["class name"] is not None
 
 
@@ -70,7 +70,7 @@ def test_toast_message(driver):
     app.el(driver, "btn_show_toast").click()
     toast = app.wait(driver, 10).until(
         lambda d: d.find_element(AppiumBy.XPATH, "//android.widget.Toast[1]"))
-    assert "Hello from AppiumFeatureLab toast" in toast.text
+    assert "Hello from TestMu Feature Lab toast" in toast.text
 
 
 @pytest.mark.feature("alert")
@@ -92,11 +92,12 @@ def test_alert_dismiss(driver):
 @pytest.mark.feature("about")
 def test_about_screen(driver):
     app.open_tile(driver, "about")
-    assert app.text_of(driver, "about_app_name") == "AppiumFeatureLab"
+    assert app.text_of(driver, "about_app_name") == "TestMu Feature Lab"
     assert re.match(r"Version \d+\.\d+\.\d+ \(\d+\)", app.text_of(driver, "about_version"))
     assert app.acc(driver, "about_developer").text == "Belal Ahmad"
     assert app.acc(driver, "about_github").text == "github.com/belaletech"
-    assert app.acc(driver, "about_repo").text == "belaletech/Testmuai-appium-real-device-version-regression"
+    assert app.acc(driver, "about_repo").text == "belaletech/-TestMu-Feature-Lab-apk"
+    assert app.acc(driver, "about_tests_repo").text == "belaletech/Testmuai-appium-real-device-version-regression"
     assert app.acc(driver, "about_linkedin").text == "in/belaletech"
     assert app.text_of(driver, "about_built_for") == \
         "Built for TestMu AI (formerly LambdaTest) Appium version regression"
