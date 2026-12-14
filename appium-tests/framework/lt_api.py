@@ -59,11 +59,29 @@ def upload_app(path, device_type, name):
     return r.json()
 
 
-def upload_media(path, custom_id="afl_camera_image"):
-    """Upload an image for camera image injection. Returns the lt://MEDIA... URL.
-    doc: https://www.testmuai.com/support/docs/camera-image-injection.md"""
-    with open(path, "rb") as f:
-        r = requests.post("https://mobile-mgm.lambdatest.com/mfs/v1.0/media/upload", auth=credentials(),
-                          files={"media_file": f}, data={"type": "image", "custom_id": custom_id}, timeout=300)
-    r.raise_for_status()
-    return r.json().get("media_url", "")
+MEDIA_UPLOAD_HOSTS = (
+    "https://api.lambdatest.com",        # upload-media, video-injection and audio-injection docs
+    "https://mobile-mgm.lambdatest.com",  # camera-image-injection doc
+)
+
+
+def upload_media(path, media_type="image", custom_id="afl_media"):
+    """Upload a file to TestMu AI media storage. Returns the lt://MEDIA... URL.
+    media_type: image (JPG/PNG, 10 MB), video (MP4, 50 MB), audio (MP3/WAV, 200 MB), doc (PDF/TXT/..., 15 MB).
+    docs: https://www.testmuai.com/support/docs/upload-media/ , .../video-injection/ , .../audio-injection/ ,
+          .../camera-image-injection/"""
+    errors = []
+    for host in MEDIA_UPLOAD_HOSTS:
+        try:
+            with open(path, "rb") as f:
+                r = requests.post(host + "/mfs/v1.0/media/upload", auth=credentials(),
+                                  files={"media_file": f}, data={"type": media_type, "custom_id": custom_id},
+                                  timeout=300)
+            r.raise_for_status()
+            url = r.json().get("media_url", "")
+            if url:
+                return url
+            errors.append("{}: no media_url in {}".format(host, r.text[:200]))
+        except Exception as e:
+            errors.append("{}: {}".format(host, e))
+    raise RuntimeError("media upload failed: " + " | ".join(errors))

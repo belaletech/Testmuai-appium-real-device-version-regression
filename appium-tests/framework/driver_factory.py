@@ -55,7 +55,9 @@ def hub_url():
 BUSY_WORDS = ("queue", "concurren", "parallel", "limit reached", "too many", "capacity",
               # network drops on our side: try again too
               "failed to resolve", "name resolution", "connection reset", "connection aborted",
-              "max retries exceeded", "temporarily unavailable")
+              "max retries exceeded", "temporarily unavailable",
+              # first session with injection/profiling caps after an app upload: TestMu AI updates the app
+              "few seconds to update the app")
 QUEUE_RETRY_MINUTES = 20
 
 

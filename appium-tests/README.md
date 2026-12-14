@@ -82,16 +82,43 @@ python run_matrix.py --list-devices
 | `--app-real`, `--app-virtual` | App URLs. Default: `$env:LT_APP_URL_REAL` / `$env:LT_APP_URL_VIRTUAL`, then `.lt_apps.json` |
 | `--run-name` | Folder name under `results\` (default: time stamp) |
 
-### Image injection
+### Image, video and audio injection, and uploaded media
 
-The camera test needs an image uploaded to TestMu AI (JPG/PNG, max 10 MB). Upload it once; the
-`lt://MEDIA...` URL is saved in `.lt_apps.json` and used automatically:
+These tests follow the TestMu AI docs step by step:
+
+1. **Upload the media with the media API** and get a `lt://MEDIA...` id.
+   (`POST https://api.lambdatest.com/mfs/v1.0/media/upload` with `media_file`, `type` and `custom_id`.)
+2. **Turn the feature on** with its capability, and **inject with the hook before the app opens the camera or mic**.
+3. **The app shows what it really received**, and the test checks it on screen.
+
+The test media is in `media\`. Each file is easy to recognise on screen:
+
+| File | Type | Used by | What the app shows |
+|---|---|---|---|
+| `testmu_red.png` | image | `enableImageInjection` + `lambda-image-injection=<id>` | Camera screen: photo main colour **Red** |
+| `testmu_green.mp4` | video | `enableVideoInjection` + `lambda-video-injection=<id>` | Video screen: "Camera sees" **Green** |
+| `testmu_tone_1khz.wav` | audio | `enableAudioInjection` + `lambda-audio-injection=<id>`, `lambda-audio-start`, `lambda-audio-stop` | Audio screen: "Sound heard: Yes", pitch **about 1000 Hz** |
+| `testmu_red.png`, `testmu_green.mp4`, `testmu_sample.pdf`, `testmu_sample.txt` | image, video, doc | `uploadMedia: [ids]` | Files & Media screen: the uploaded names in "Newest files" |
+
+Upload all of them once (the ids are saved in `.lt_apps.json` and used automatically):
 
 ```powershell
-python upload_app.py --device-type real --media C:\path\to\photo.jpg
+python upload_app.py --media-kit
 ```
 
-Or set it yourself: `$env:LT_MEDIA_URL = "lt://MEDIA..."`. With no image, the camera test is `SKIPPED`.
+With no media ids, these tests are `SKIPPED`.
+
+Notes from the docs and from our runs:
+- **Audio injection** works only on some real devices with the Real Device Plus plan. The test asks for
+  `Galaxy S23|Galaxy S24|Pixel 8` on Android `14`. A version regex is refused for audio
+  ("only supported for platform version 13 and above").
+- **The first session after an app upload** with injection caps gets "It will take a few seconds to update the app".
+  The runner waits and tries again.
+- **Video injection:** the camera shows the injected video. Recording a clip while injecting failed on every device
+  we got ("Recording failed (error 8)"). The docs do not say recording is supported, so that test shows
+  `FAIL (docs unclear)`.
+- **Uploaded documents** (PDF, TXT) go to the Download folder. Android 11+ hides other apps' documents from the app,
+  so only the image and video are checked on screen.
 
 ### Local check (your own emulator)
 
@@ -106,14 +133,15 @@ python run_matrix.py --device-type local
 
 The 3 cloud-only tests (camera injection, biometric, network throttling) are skipped locally.
 
-## What the tests cover (38 tests)
+## What the tests cover (42 tests)
 
 | File | Tests |
 |---|---|
 | `tests/test_basics.py` | app launch, 5 locator strategies, login valid/invalid, keyboard hide, toast, alert accept/dismiss, **About screen** |
 | `tests/test_gestures.py` | scroll to item, swipe, long press, drag and drop (W3C actions) |
 | `tests/test_device.py` | WebView context switch, set location, clipboard, notification shade, rotation, background/terminate/activate app, push/pull file, deep link, device info, screenshot + page source |
-| `tests/test_cloud.py` | camera image injection, biometric injection, network offline/online |
+| `tests/test_cloud.py` | biometric injection, network offline/online |
+| `tests/test_injection.py` | image injection (red photo), video injection (green preview, and recording a clip), audio injection (1000 Hz tone), uploadMedia (files shown in the app) |
 | `tests/test_screens.py` | the TestMu AI feature screens show correct values on the UI: language, timezone, date and time (matches the device clock), IP geolocation, custom headers, dark mode, secure screen switch, app performance numbers, ADB typed text and keys, files and media scan, video recording, audio level meter |
 
 ## Parallel runs and the queue
@@ -148,7 +176,11 @@ Feature support on emulators (from `config/matrix.yaml`):
 
 | Feature | Virtual devices | Doc |
 |---|---|---|
-| Camera image injection | Supported, so a fail is a bug | [camera-image-injection](https://www.testmuai.com/support/docs/camera-image-injection.md): "For virtual devices this feature is available on Android App Automation" |
+| Camera image injection | Supported, so a fail is a bug | [camera-image-injection](https://www.testmuai.com/support/docs/camera-image-injection/): "For virtual devices this feature is available on Android App Automation" |
+| Video injection | Unclear: `FAIL (docs unclear)` | [video-injection](https://www.testmuai.com/support/docs/video-injection/) speaks of real devices only |
+| Audio injection | **NOT SUPPORTED (virtual)** | [audio-injection](https://www.testmuai.com/support/docs/audio-injection/): real devices only |
+| uploadMedia | Unclear: `FAIL (docs unclear)` | [upload-media](https://www.testmuai.com/support/docs/upload-media/) does not mention emulators |
+| Video screen without injection | Unclear: `FAIL (docs unclear)` | Emulators without an injection cap report "Device reporting less cameras than anticipated" |
 | Biometric injection | **NOT SUPPORTED (virtual)**: not run, not a fail | [biometric-authentication](https://www.testmuai.com/support/docs/biometric-authentication.md): "for real devices (iOS and android)" |
 | Network throttling | Unclear: a fail shows as `FAIL (docs unclear)`, not a bug | [app-auto-network-throttling](https://www.testmuai.com/support/docs/app-auto-network-throttling.md) does not mention emulators |
 | All other tests | Plain Appium, so a fail is a bug | - |
@@ -169,7 +201,7 @@ Each run makes `results\<run>\report.md` and `report.html`:
 | ERROR | Session or setup broke (for example, the version did not start) | **Yes** |
 | FAIL (docs unclear) | Failed, but the docs do not say if it works here | No, check it by hand |
 | NOT SUPPORTED (virtual) | Docs say real devices only | No |
-| SKIPPED | Not run (for example, no `LT_MEDIA_URL`) | No |
+| SKIPPED | Not run (for example, no media ids, or a hook refused with 403 because the plan lacks the feature) | No |
 
 The Appium log for each version is saved in `results\<run>\appium-logs\`.
 

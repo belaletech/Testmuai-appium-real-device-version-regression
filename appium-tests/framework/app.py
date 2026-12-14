@@ -16,9 +16,36 @@ def wait(driver, timeout=DEFAULT_WAIT):
     return WebDriverWait(driver, timeout, poll_frequency=0.5)
 
 
+def scroll_to(driver, name):
+    """On a feature screen, scroll until the element with this resource-id is visible (small phones hide
+    lower rows). Only the feature screen's own scroll view is used, never the home screen or its chips."""
+    if not driver.find_elements(AppiumBy.ID, rid("feature_scroll")):
+        return None
+    selector = ('new UiScrollable(new UiSelector().resourceId("{}"))'
+                '.scrollIntoView(new UiSelector().resourceId("{}"))'.format(rid("feature_scroll"), rid(name)))
+    try:
+        return driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, selector)
+    except Exception:
+        return None
+
+
+def _find(driver, name):
+    """Find by resource-id; if it is not on screen, scroll to it."""
+    found = driver.find_elements(AppiumBy.ID, rid(name))
+    if found:
+        return found[0]
+    if scroll_to(driver, name) is not None:
+        found = driver.find_elements(AppiumBy.ID, rid(name))
+        return found[0] if found else None
+    return None
+
+
 def el(driver, name, timeout=DEFAULT_WAIT):
-    """Wait for an element by its resource-id name (e.g. 'btn_login')."""
-    return wait(driver, timeout).until(EC.presence_of_element_located((AppiumBy.ID, rid(name))))
+    """Wait for an element by its resource-id name (e.g. 'btn_login'), scrolling to it if needed."""
+    try:
+        return wait(driver, timeout).until(lambda d: _find(d, name) or False)
+    except Exception:
+        raise AssertionError("element {!r} not found (also tried scrolling)".format(name))
 
 
 def text_of(driver, name, timeout=DEFAULT_WAIT):
@@ -31,7 +58,10 @@ def wait_text(driver, name, expected, timeout=DEFAULT_WAIT, contains=True):
 
     def check(d):
         try:
-            last["text"] = d.find_element(AppiumBy.ID, rid(name)).text
+            found = _find(d, name)
+            if found is None:
+                return False
+            last["text"] = found.text
         except Exception:
             return False
         return expected in last["text"] if contains else last["text"] == expected

@@ -1,4 +1,5 @@
-"""TestMu AI cloud features: camera image injection, biometric injection, network throttling.
+"""TestMu AI cloud features: biometric injection, network throttling.
+(Image, video and audio injection and uploadMedia are in test_injection.py.)
 Capabilities and hooks are from the TestMu AI docs (links in config/matrix.yaml)."""
 import time
 
@@ -19,18 +20,6 @@ def _tap_until(driver, button, result, expected, timeout=60):
         if expected in last:
             return last
     raise AssertionError("{!r} never showed {!r}; last text was {!r}".format(result, expected, last))
-
-
-@pytest.mark.feature("image_injection")
-@pytest.mark.lt_caps(enableImageInjection=True)
-def test_camera_image_injection(driver):
-    if not Run.media_url:
-        pytest.skip("Set LT_MEDIA_URL (lt://MEDIA...) to run image injection - see README")
-    app.open_tile(driver, "camera")
-    app.wait_text(driver, "camera_result", "Camera ready", timeout=30)
-    driver.execute_script("lambda-image-injection=" + Run.media_url)
-    app.el(driver, "btn_capture").click()
-    app.wait_text(driver, "camera_result", "Photo captured", timeout=30)
 
 
 @pytest.mark.feature("biometric")

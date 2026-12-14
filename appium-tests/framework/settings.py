@@ -50,3 +50,12 @@ class Run:
     if not media_url and (ROOT / ".lt_apps.json").exists():
         import json as _json
         media_url = _json.loads((ROOT / ".lt_apps.json").read_text()).get("media", "")
+
+    @staticmethod
+    def media(key):
+        """lt://MEDIA... saved by upload_app.py --media-kit (media, media_video, media_audio, media_doc_pdf, ...)."""
+        path = ROOT / ".lt_apps.json"
+        if not path.exists():
+            return ""
+        import json as _json
+        return _json.loads(path.read_text()).get(key, "")

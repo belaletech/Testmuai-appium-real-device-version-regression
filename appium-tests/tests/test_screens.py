@@ -109,7 +109,7 @@ def test_adb_screen_shows_input_and_keys(driver):
     app.wait_text(driver, "adb_last_key", "KEYCODE_VOLUME_DOWN")
 
 
-@pytest.mark.feature("files_media")
+@pytest.mark.feature("files_screen")
 def test_files_media_screen(driver):
     app.open_tile(driver, "files_media")
     app.el(driver, "btn_scan_files").click()
@@ -117,7 +117,7 @@ def test_files_media_screen(driver):
     assert re.match(r"^Found: \d+ images · \d+ videos · \d+ audio · \d+ files$", text), text
 
 
-@pytest.mark.feature("video_injection")
+@pytest.mark.feature("video_screen")
 def test_video_screen_records_clip(driver):
     app.open_tile(driver, "video_injection")
     app.wait_text(driver, "feature_status", "Camera ready", timeout=30)
@@ -127,7 +127,7 @@ def test_video_screen_records_clip(driver):
     app.el(driver, "video_frame")
 
 
-@pytest.mark.feature("audio_injection")
+@pytest.mark.feature("audio_screen")
 def test_audio_screen_listens(driver):
     app.open_tile(driver, "audio_injection")
     app.el(driver, "btn_listen").click()

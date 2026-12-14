@@ -80,10 +80,30 @@ features:
   device_info:         {virtual: yes}
   screenshot:          {virtual: yes}
   about:               {virtual: yes}
+  video_screen:
+    virtual: unclear
+    source: "Emulators without an injection capability report 'Device reporting less cameras than anticipated'; TestMu AI docs do not say if the emulator camera works without injection"
   image_injection:
     virtual: yes
     testmu_only: true
-    source: "https://www.testmuai.com/support/docs/camera-image-injection.md - 'For virtual devices this feature is available on Android App Automation Testing.'"
+    source: "https://www.testmuai.com/support/docs/camera-image-injection/ - 'For virtual devices this feature is available on Android App Automation Testing.'"
+  video_injection:
+    virtual: unclear
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/video-injection/ - speaks of real devices only, no word on emulators"
+  video_injection_record:
+    virtual: unclear
+    real: unclear
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/video-injection/ - says the camera shows the injected video; recording a clip from it is not mentioned"
+  audio_injection:
+    virtual: no
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/audio-injection/ - real devices only (Real Device Plus plan), not emulators"
+  upload_media:
+    virtual: unclear
+    testmu_only: true
+    source: "https://www.testmuai.com/support/docs/upload-media/ - no word on emulators"
   biometric:
     virtual: no
     testmu_only: true

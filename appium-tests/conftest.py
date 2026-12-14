@@ -37,6 +37,8 @@ def driver(request):
 
     marker = item.get_closest_marker("lt_caps")
     extra = dict(marker.kwargs) if marker else {}
+    # A value can be a function, so caps like media ids are read when the test starts.
+    extra = {k: (v() if callable(v) else v) for k, v in extra.items()}
     name = "{} [{} {}]".format(item.name, Run.device_type, Run.appium_version)
 
     drv = start_driver(name, extra)
@@ -63,7 +65,10 @@ def driver(request):
 def _status(item, rep_setup, rep_call):
     """Turn pytest outcome into the report label."""
     feature = _feature(item)
-    support = virtual_support(feature) if Run.device_type == "virtual" else "yes"
+    if Run.device_type == "virtual":
+        support = virtual_support(feature)
+    else:  # a feature can say "real: unclear" when the docs do not promise it on real devices either
+        support = str(feature_info(feature).get("real", "yes")).lower()
     rep = rep_call or rep_setup
     if rep.skipped:
         reason = rep.longrepr[2] if isinstance(rep.longrepr, tuple) else str(rep.longrepr)
