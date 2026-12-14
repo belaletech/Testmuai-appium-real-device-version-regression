@@ -179,6 +179,8 @@ th{color:var(--muted);font-weight:600;white-space:nowrap}.grid td.c{text-align:c
 ul.steps li,ul.notes li{margin:6px 0}.legend{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px;font-size:13px}
 .warn{color:var(--warn)}a{color:var(--accent)}footer{margin-top:30px;color:var(--muted);font-size:13px}
 details summary{cursor:pointer;font-weight:600}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--nsbg);padding:1px 5px;border-radius:4px;word-break:break-all}
+code.id{white-space:nowrap;word-break:normal;user-select:all}
 """
 
 
@@ -186,6 +188,23 @@ def load(run_dir):
     tests = [json.loads(p.read_text()) for p in sorted((run_dir / "tests").glob("*.json"))]
     versions = [json.loads(p.read_text()) for p in sorted((run_dir / "versions").glob("*.json"))]
     return tests, versions
+
+
+def log_evidence(run_dir, session_id, driver_version):
+    """The Appium log line that shows which driver version the session really used."""
+    if not session_id or not driver_version:
+        return ""
+    logs = list((run_dir / "appium-logs").glob("*{}*.log".format(session_id)))
+    if not logs:
+        return ""
+    lines = logs[0].read_text(encoding="utf-8", errors="replace").splitlines()
+    pats = ["@{} (automationName".format(driver_version), "(v{}) session".format(driver_version),
+            "-{}/".format(driver_version), "-{}".format(driver_version)]
+    for pat in pats:
+        for line in lines:
+            if pat in line:
+                return line.strip()[:220]
+    return ""
 
 
 def apply_retry(tests, retry_dir):
@@ -313,7 +332,8 @@ def build(run_dir, platform, date, app, devices_note, retry_dir=None):
             "Real" if k[0] == "real" else "Virtual", k[1], pt["driver"], v["driver_log"], v["driver_doc"]) for k, v in mism]
         parts += ["{} Appium {} is not in the docs' driver table".format(
             "Real" if k[0] == "real" else "Virtual", k[1]) for k in missing]
-        w("<li><b>Docs differ from reality for the driver version:</b> {}. Tests still passed.</li>".format(e("; ".join(parts))))
+        w("<li><b>Docs differ from reality for the driver version:</b> {}. Tests still passed. Test IDs and log "
+          "lines for each are in <a href='#driver-mismatch'>Driver version mismatches</a>.</li>".format(e("; ".join(parts))))
     elif all(v.get("driver_log") for v in vinfo.values()):
         w("<li><b>Driver versions match the docs</b> for every Appium version ({} driver read from the Appium log)."
           "</li>".format(pt["driver"]))
@@ -349,6 +369,44 @@ def build(run_dir, platform, date, app, devices_note, retry_dir=None):
         w("<div class='card'><h2>Virtual phones: result for each Appium version</h2>{}".format(legend))
         version_table("virtual", virt_versions)
         w("</div>")
+
+    # Driver version mismatches, with test IDs so the engineering team can open the sessions.
+    mism_rows = []
+    for (kind, ver), v in sorted(vinfo.items(), key=lambda kv: (kv[0][0], vkey(kv[0][1]))):
+        if not v.get("driver_log") or v.get("driver_doc") == v.get("driver_log"):
+            continue
+        sid = v.get("session_id")
+        rec = next((t for t in tests if t.get("session_id") == sid), {})
+        others = sorted(t["session_id"] for t in tests if t["device_type"] == kind and t["appium_version"] == ver
+                        and t.get("session_id") and t["session_id"] != sid)
+        build = "{} {} {} Appium {}".format("QATestApp iOS" if platform == "ios" else "TestMuFeatureLab",
+                                            run_dir.name, kind, ver)
+        mism_rows.append((kind, ver, v.get("driver_doc") or "not in docs", v["driver_log"], sid,
+                          rec.get("test", ""), rec.get("actual_device", ""), build,
+                          log_evidence(run_dir, sid, v["driver_log"]), others))
+    if mism_rows:
+        w("<div class='card' id='driver-mismatch'><h2>Driver version mismatches: test IDs for the engineering team</h2>")
+        w("<p class='muted'>On these Appium versions the {0} driver that TestMu AI started is not the one the "
+          "<a href='https://www.testmuai.com/support/docs/supported-appium-versions/'>Supported Appium Versions</a> "
+          "doc lists. Open the test ID in the TestMu AI dashboard (App Automation) and look at its Appium log; "
+          "the log line is copied below.</p>".format(pt["driver"]))
+        w("<div class='tw'><table><thead><tr><th>Phones</th><th>Appium</th><th>{0} in docs</th><th>{0} used</th>"
+          "<th>Test ID</th><th>Test · device</th><th>Build name</th></tr></thead><tbody>".format(pt["driver"]))
+        for kind, ver, doc, used, sid, test, dev, build, ev, others in mism_rows:
+            w("<tr><td>{}</td><td><b>{}</b></td><td>{}</td><td class='warn'><b>{}</b></td><td><code class='id'>{}</code></td>"
+              "<td>{}<br><span class='muted'>{}</span></td><td class='muted'>{}</td></tr>".format(
+                  "Real" if kind == "real" else "Virtual", e(ver), e(doc), e(used), e(sid), e(PLAIN.get(test, test)),
+                  e(dev), e(build)))
+            extra = ""
+            if ev:
+                extra += "Appium log: <code>{}</code>".format(e(ev))
+            if others:
+                extra += "<details><summary class='muted' style='font-weight:400'>{} more test IDs on Appium {} "\
+                         "({} phones)</summary><code>{}</code></details>".format(
+                             len(others), e(ver), "real" if kind == "real" else "virtual", e(", ".join(others)))
+            if extra:
+                w("<tr><td></td><td colspan='6' style='font-size:12.5px'>{}</td></tr>".format(extra))
+        w("</tbody></table></div></div>")
 
     issues = [t for t in tests if t["status"] != "PASS"]
     w("<div class='card'><h2>Everything that did not pass</h2>")
