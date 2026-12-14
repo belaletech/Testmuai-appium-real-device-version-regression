@@ -37,9 +37,21 @@ def appium_log(session_id, timeout=60, tries=8, wait_s=20):
     return r.text
 
 
-def versions_from_log(text):
-    """Read the Appium server version and UiAutomator2 driver version from an Appium log."""
-    return {"appium": _first(APPIUM_RE, text), "uiautomator2": _first(DRIVER_RE, text)}
+XCUITEST_RE = [
+    r"XCUITestDriver \(v(\d+\.\d+\.\d+)\)",
+    r"appium-xcuitest-driver@(\d+\.\d+\.\d+)",
+    r"xcuitest@(\d+\.\d+\.\d+)",
+    r"[Xx][Cc][Uu][Ii][Tt]est [Dd]river v?(\d+\.\d+\.\d+)",
+    r"appium-xcuitest-driver/(\d+\.\d+\.\d+)",
+    r"appium-xcuitest-driver[^\n]{0,40}?v(\d+\.\d+\.\d+)",
+]
+
+
+def versions_from_log(text, platform="android"):
+    """Read the Appium server version and the driver version (UiAutomator2 or XCUITest) from an Appium log.
+    The key stays "uiautomator2" so the report code works for both platforms."""
+    return {"appium": _first(APPIUM_RE, text),
+            "uiautomator2": _first(XCUITEST_RE if platform == "ios" else DRIVER_RE, text)}
 
 
 def list_devices(region="us"):

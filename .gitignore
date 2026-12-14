@@ -9,6 +9,7 @@
 android-app/
 *.apk
 *.aab
+*.ipa
 
 # Python test project
 appium-tests/.venv/

@@ -58,6 +58,77 @@ PLAIN = {
     "test_video_injection_green_preview": "Video injection: the camera shows the uploaded green video",
     "test_video_screen_records_clip": "Camera records a short video",
     "test_webview_context_switch": "Switch into a web page inside the app and back",
+    # iOS (QATestApp)
+    "test_app_launch_shows_tab_bar": "App opens and shows its 5 tabs",
+    "test_every_tab_opens_its_screen": "Each tab opens its own screen",
+    "test_type_text": "Type text into a text box",
+    "test_tap_button_shows_message": "Tap Button shows its message",
+    "test_click_button_shows_message": "Click Button shows its message",
+    "test_browser_opens_a_web_page": "In-app browser opens a web page",
+    "test_live_tab_loads_web_content": "Live tab loads web content",
+    "test_device_info_matches_caps": "Device info matches the requested device",
+    "test_image_injection_avcamera_red_photo": "Image injection: the in-app camera takes the uploaded red picture",
+    "test_image_injection_system_camera_red_photo": "Image injection: the iPhone camera takes the uploaded red picture",
+    "test_qr_injection_is_decoded": "QR injection: the scanner reads the uploaded QR code",
+    "test_audio_injection_speech_transcript": "Audio injection: the app writes down the uploaded spoken sentence",
+    "test_gps_shows_location_set_by_appium": "GPS screen shows the location set by Appium",
+    "test_bluetooth_status_is_shown": "Bluetooth status is shown",
+    "test_certificates_screen": "Certificates screen checks trusted certificates",
+    "test_biometric_pass": "Face ID / Touch ID: pass",
+    "test_biometric_fail": "Face ID / Touch ID: fail",
+    "test_app_in_french": "App shows French when the language is set to French",
+    "test_ip_location_is_france": "IP location set to France is seen by a website",
+}
+
+# Words that change per platform.
+PLATFORM_TEXT = {
+    "android": {
+        "driver": "UiAutomator2",
+        "did": [
+            "We built a test app, <b>TestMu Feature Lab</b>, with one screen for each TestMu AI feature "
+            "(image, video and audio injection, language, time zone, GPS and IP location, network, secure screen, "
+            "dark mode, performance, ADB and more). Each screen <b>shows on screen</b> whether the feature worked.",
+            "For injection, we followed the TestMu AI docs: upload the picture, video or sound with the media API, "
+            "start the test with the feature switched on, open the camera or microphone in the app, then send the "
+            "injection command. The app then shows a <b>red photo</b>, a <b>green camera picture</b> and a "
+            "<b>1000 Hz tone</b>.",
+        ],
+        "notes": [
+            "<b>Image, video and audio injection work</b> on real phones on every Appium version.",
+            "<b>Virtual phones:</b> video injection, audio injection and fingerprint login are real-phone features, so "
+            "they were not run there. Network off, the camera and uploaded media did not work on the emulator; the docs "
+            "don't say they should.",
+            "We removed one test (recording a video while video injection is on): it fails when done by hand too, "
+            "so it is not an Appium problem.",
+        ],
+        "links": "Test code: <a href='https://github.com/belaletech/Testmuai-appium-real-device-version-regression'>"
+                 "Testmuai-appium-real-device-version-regression</a> · App code: "
+                 "<a href='https://github.com/belaletech/-TestMu-Feature-Lab-apk'>TestMu Feature Lab</a>",
+    },
+    "ios": {
+        "driver": "XCUITest",
+        "did": [
+            "We used the iOS test app <b>QATestApp</b> (an existing .ipa). Its screens show the result of each feature: "
+            "camera photos, a QR scanner, a speech-to-text listener, GPS coordinates, Face ID / Touch ID, Bluetooth, "
+            "certificates and an in-app browser.",
+            "For injection, we followed the TestMu AI docs: upload a <b>red picture</b>, a <b>QR code</b> and a "
+            "<b>spoken sentence</b> with the media API, start the test with the feature switched on, send the "
+            "injection command, then open the camera or microphone. The app then shows the red photo, the QR text "
+            "(TESTMU-QR-12345) and the sentence it heard.",
+            "Real iPhones only for now (no virtual iOS devices in this run).",
+        ],
+        "notes": [
+            "<b>QR and audio injection, Face ID / Touch ID, GPS, language and IP location</b> passed on real iPhones "
+            "on every Appium version. Camera image injection works too, but not every time (see Flaky).",
+            "<b>Not tested on iOS, and why:</b> video injection (the app has no video preview or recording screen), "
+            "closing the keyboard (the app's text boxes have no Done key, so Appium cannot close it), clipboard "
+            "(reading it is not allowed on real iPhones).",
+            "<b>IP location:</b> asked for France. ipwho.is (used by the test, as on Android) says France; "
+            "two other IP databases (country.is, ipinfo.io) put the same TestMu AI address in Spain.",
+        ],
+        "links": "Test code: <a href='https://github.com/belaletech/Testmuai-appium-real-device-version-regression'>"
+                 "Testmuai-appium-real-device-version-regression</a> (folder appium-tests/tests_ios)",
+    },
 }
 
 STATUS = {
@@ -67,6 +138,7 @@ STATUS = {
     "FAIL (docs unclear)": ("unclear", "Failed, docs unclear"),
     "NOT SUPPORTED (virtual)": ("ns", "Not supported here"),
     "SKIPPED": ("ns", "Skipped"),
+    "FLAKY": ("unclear", "Flaky (passed on retry)"),
 }
 
 WHY = {
@@ -116,8 +188,37 @@ def load(run_dir):
     return tests, versions
 
 
-def build(run_dir, platform, date, app, devices_note):
+def apply_retry(tests, retry_dir):
+    """A test that failed in the run but passed when run again is marked FLAKY (not a bug).
+    Returns notes about the retry for the findings."""
+    if not retry_dir:
+        return []
+    retry = {(t["device_type"], t["appium_version"], t["test"]): t
+             for t in (json.loads(p.read_text()) for p in sorted((retry_dir / "tests").glob("*.json")))}
+    flaky = 0
+    for t in tests:
+        r = retry.get((t["device_type"], t["appium_version"], t["test"]))
+        if t["status"] in ("FAIL", "ERROR") and r and r["status"] == "PASS":
+            t["status"] = "FLAKY"
+            t["message"] = "failed first ({}); passed when run again on {}".format(
+                (t.get("message") or "")[:400], r.get("actual_device") or "another device")
+            flaky += 1
+    retried = list(retry.values())
+    retry_fails = [r for r in retried if r["status"] != "PASS"]
+    names = sorted({r["test"] for r in retried})
+    first = [t for t in tests if t["test"] in names]
+    first_fails = sum(t["status"] in ("FAIL", "ERROR", "FLAKY") for t in first)
+    notes = ["<b>Flaky:</b> {} failed test(s) passed when run again, so they are marked <i>Flaky</i>, not bugs. "
+             "Across the first run and the retry, {} of {} runs of these tests failed ({}). Every Appium version passed "
+             "each of them at least once, so this is not tied to an Appium version.".format(
+                 flaky, first_fails + len(retry_fails), len(first) + len(retried),
+                 ", ".join(PLAIN.get(n, n) for n in names))]
+    return notes
+
+
+def build(run_dir, platform, date, app, devices_note, retry_dir=None):
     tests, versions = load(run_dir)
+    retry_notes = apply_retry(tests, retry_dir)
     by = defaultdict(dict)                                   # (type, version) -> {test: result}
     for t in tests:
         by[(t["device_type"], t["appium_version"])][t["test"]] = t
@@ -137,69 +238,92 @@ def build(run_dir, platform, date, app, devices_note):
     virt_ran = virt["pass"] + virt["bug"] + virt["unclear"]
     bugs = real["bug"] + virt["bug"]
     all_tests = sorted({t["test"] for t in tests}, key=lambda n: PLAIN.get(n, n))
-    real_devices = sorted({t.get("actual_device") for t in tests if t["device_type"] == "real" and t.get("actual_device")})
+    real_devices = sorted({re.sub(r"(\d+)\.0$", r"\1", t.get("actual_device"))
+                           for t in tests if t["device_type"] == "real" and t.get("actual_device")})
 
     out = []
     w = out.append
     w("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>")
-    w("<title>{} Appium regression on TestMu AI – {}</title><style>{}</style></head><body><main>".format(e(platform.title()), e(date), CSS))
+    pname = "iOS" if platform == "ios" else platform.title()
+    w("<title>{} Appium regression on TestMu AI – {}</title><style>{}</style></head><body><main>".format(e(pname), e(date), CSS))
     w("<p class='muted'><a href='../index.html'>← All reports</a></p>")
-    w("<h1>{} app: Appium version regression on TestMu AI</h1>".format(e(platform.title())))
+    w("<h1>{} app: Appium version regression on TestMu AI</h1>".format(e(pname)))
     w("<p class='muted'>{} · App: {} · Run: {}</p>".format(e(date), e(app), e(run_dir.name)))
 
-    verdict = ("<b class='ok'>Every Appium version works.</b>" if bugs == 0
-               else "<b class='warn'>{} bug(s) found.</b>".format(bugs))
-    w("<p class='lede'>{} We ran the same {} tests on every Appium version TestMu AI offers. "
-      "On real phones, <b>{} of {}</b> test runs passed across {} Appium versions. "
-      "On virtual phones (emulators), {} of {} passed, and the rest are features the emulator does not support "
-      "or the docs don't promise there.</p>".format(
-          verdict, len(all_tests), real["pass"], real_ran, len(real_versions), virt["pass"], virt_ran))
+    flaky = sum(t["status"] == "FLAKY" for t in tests)
+    if bugs:
+        verdict = "<b class='warn'>{} bug(s) found.</b>".format(bugs)
+    elif flaky:
+        verdict = ("<b class='ok'>Every Appium version works</b>, with {} flaky camera-injection run(s) that passed "
+                   "when run again.".format(flaky))
+    else:
+        verdict = "<b class='ok'>Every Appium version works.</b>"
+    pt = PLATFORM_TEXT.get(platform, PLATFORM_TEXT["android"])
+    lede = ("{} We ran the same {} tests on every Appium version TestMu AI offers for {}. "
+            "On real phones, <b>{} of {}</b> test runs passed across {} Appium versions.").format(
+        verdict, len(all_tests), "iOS" if platform == "ios" else "Android", real["pass"], real_ran, len(real_versions))
+    if virt_versions:
+        lede += (" On virtual phones (emulators), {} of {} passed, and the rest are features the emulator does not "
+                 "support or the docs don't promise there.").format(virt["pass"], virt_ran)
+    w("<p class='lede'>{}</p>".format(lede))
 
+    tiles = [
+        (len(real_versions) + len(virt_versions),
+         "Appium versions tested ({} real, {} virtual)".format(len(real_versions), len(virt_versions)) if virt_versions
+         else "Appium versions tested (real devices)", ""),
+        ("{}/{}".format(real["pass"], real_ran), "Real phones: tests passed", "ok" if real["bug"] == 0 else "warn"),
+    ]
+    if virt_versions:
+        tiles.append(("{}/{}".format(virt["pass"], virt_ran), "Virtual phones: tests passed", "ok"))
+    tiles.append((bugs, "Bugs found", "ok" if bugs == 0 else "warn"))
     w("<div class='tiles'>")
-    for n, label, cls in [
-        (len(real_versions) + len(virt_versions), "Appium versions tested ({} real, {} virtual)".format(len(real_versions), len(virt_versions)), ""),
-        ("{}/{}".format(real["pass"], real_ran), "Real phones: tests passed", "ok"),
-        ("{}/{}".format(virt["pass"], virt_ran), "Virtual phones: tests passed", "ok"),
-        (bugs, "Bugs found", "ok" if bugs == 0 else "warn"),
-    ]:
+    for n, label, cls in tiles:
         w("<div class='tile'><div class='n {}'>{}</div><div class='l'>{}</div></div>".format(cls, e(n), e(label)))
     w("</div>")
 
     w("<div class='card'><h2>What we did, in short</h2><ul class='steps'>")
-    w("<li>We built a test app, <b>TestMu Feature Lab</b>, with one screen for each TestMu AI feature "
-      "(image, video and audio injection, language, time zone, GPS and IP location, network, secure screen, dark mode, "
-      "performance, ADB and more). Each screen <b>shows on screen</b> whether the feature worked.</li>")
+    w("<li>{}</li>".format(pt["did"][0]))
     w("<li>We wrote {} automated Appium tests that open each screen and check what it shows.</li>".format(len(all_tests)))
-    w("<li>We ran all tests on <b>every Appium version</b> TestMu AI lists, on real phones and on virtual phones.</li>")
-    w("<li>For injection, we followed the TestMu AI docs: upload the picture, video or sound with the media API, "
-      "start the test with the feature switched on, open the camera or microphone in the app, then send the injection "
-      "command. The app then shows a <b>red photo</b>, a <b>green camera picture</b> and a <b>1000 Hz tone</b>.</li>")
+    w("<li>We ran all tests on <b>every Appium version</b> TestMu AI lists for {}.</li>".format(
+        "iOS real devices" if platform == "ios" else "Android, on real phones and on virtual phones"))
+    for line in pt["did"][1:]:
+        w("<li>{}</li>".format(line))
     w("<li>A failure counts as a <b>bug</b> only when the TestMu AI docs say the feature should work there.</li>")
     w("</ul><p class='muted'>Real phones used: {}. {}</p></div>".format(e(", ".join(real_devices)), e(devices_note)))
 
     w("<div class='card'><h2>Key findings</h2><ul class='notes'>")
-    w("<li><b>No bugs.</b> All tests passed on all {} real-phone Appium versions ({} to {}).</li>".format(
-        len(real_versions), real_versions[0], real_versions[-1]))
-    w("<li><b>Image, video and audio injection work</b> on real phones on every Appium version.</li>")
+    real_flaky = sum(t["status"] == "FLAKY" for t in tests if t["device_type"] == "real")
+    if real["bug"] == 0 and real_flaky:
+        w("<li><b>No bugs.</b> Every test passed on all {} real-phone Appium versions ({} to {}); {} of them only "
+          "on the second try (see Flaky).</li>".format(len(real_versions), real_versions[0], real_versions[-1], real_flaky))
+    elif real["bug"] == 0:
+        w("<li><b>No bugs.</b> All tests passed on all {} real-phone Appium versions ({} to {}).</li>".format(
+            len(real_versions), real_versions[0], real_versions[-1]))
+    else:
+        bad_versions = sorted({t["appium_version"] for t in tests if t["device_type"] == "real"
+                               and STATUS.get(t["status"], ("bug",))[0] == "bug"}, key=vkey)
+        w("<li><b>{} failed test run(s)</b> on real phones, on Appium {}. See \"Everything that did not pass\".</li>".format(
+            real["bug"], ", ".join(bad_versions)))
+    w("<li>{}</li>".format(pt["notes"][0]))
     mism = [(k, v) for k, v in sorted(vinfo.items(), key=lambda kv: (kv[0][0], vkey(kv[0][1])))
             if v.get("driver_doc") and v.get("driver_log") and v["driver_doc"] != v["driver_log"]]
     missing = [k for k, v in vinfo.items() if not v.get("driver_doc")]
     if mism or missing:
-        parts = ["{} Appium {} uses UiAutomator2 {} (docs say {})".format(
-            "Real" if k[0] == "real" else "Virtual", k[1], v["driver_log"], v["driver_doc"]) for k, v in mism]
+        parts = ["{} Appium {} uses {} {} (docs say {})".format(
+            "Real" if k[0] == "real" else "Virtual", k[1], pt["driver"], v["driver_log"], v["driver_doc"]) for k, v in mism]
         parts += ["{} Appium {} is not in the docs' driver table".format(
             "Real" if k[0] == "real" else "Virtual", k[1]) for k in missing]
         w("<li><b>Docs differ from reality for the driver version:</b> {}. Tests still passed.</li>".format(e("; ".join(parts))))
-    w("<li><b>Virtual phones:</b> video injection, audio injection and fingerprint login are real-phone features, so "
-      "they were not run there. Network off, the camera and uploaded media did not work on the emulator; the docs "
-      "don't say they should.</li>")
-    w("<li>We removed one test (recording a video while video injection is on): it fails when done by hand too, "
-      "so it is not an Appium problem.</li>")
+    elif all(v.get("driver_log") for v in vinfo.values()):
+        w("<li><b>Driver versions match the docs</b> for every Appium version ({} driver read from the Appium log)."
+          "</li>".format(pt["driver"]))
+    for line in retry_notes + pt["notes"][1:]:
+        w("<li>{}</li>".format(line))
     w("</ul></div>")
 
     def version_table(kind, vers):
-        w("<div class='tw'><table><thead><tr><th>Appium</th><th>Result</th><th>Passed</th><th>UiAutomator2 (docs)</th>"
-          "<th>UiAutomator2 (actual)</th><th>Note</th></tr></thead><tbody>")
+        w("<div class='tw'><table><thead><tr><th>Appium</th><th>Result</th><th>Passed</th><th>{0} (docs)</th>"
+          "<th>{0} (actual)</th><th>Note</th></tr></thead><tbody>".format(pt["driver"]))
         for v in vers:
             res = by[(kind, v)].values()
             c = defaultdict(int)
@@ -217,12 +341,14 @@ def build(run_dir, platform, date, app, devices_note):
         w("</tbody></table></div>")
 
     legend = ("<div class='legend'><span class='pill pass'>Passed</span><span class='pill bug'>Bug</span>"
-              "<span class='pill unclear'>Failed, docs unclear (not a bug)</span><span class='pill ns'>Not supported here (not run)</span></div>")
+              "<span class='pill unclear'>Flaky or docs unclear (not a bug)</span><span class='pill ns'>Not supported here (not run)</span></div>")
     w("<div class='card'><h2>Real phones: result for each Appium version</h2>{}".format(legend))
     version_table("real", real_versions)
-    w("</div><div class='card'><h2>Virtual phones: result for each Appium version</h2>{}".format(legend))
-    version_table("virtual", virt_versions)
     w("</div>")
+    if virt_versions:
+        w("<div class='card'><h2>Virtual phones: result for each Appium version</h2>{}".format(legend))
+        version_table("virtual", virt_versions)
+        w("</div>")
 
     issues = [t for t in tests if t["status"] != "PASS"]
     w("<div class='card'><h2>Everything that did not pass</h2>")
@@ -230,14 +356,27 @@ def build(run_dir, platform, date, app, devices_note):
         w("<p>Nothing. Every test passed.</p>")
     else:
         grouped = defaultdict(list)
+        first_errors = defaultdict(set)
         for t in issues:
             grouped[(t["device_type"], t["test"], t["status"])].append(t["appium_version"])
+            if t["status"] == "FLAKY":
+                m = re.search(r"failed first \((.*?)\); passed", t.get("message") or "")
+                err = m.group(1) if m else ""
+                if "never showed" in err and "last text was" in err:
+                    err = "app showed '" + err.split("last text was")[-1].strip(" '")[:60] + "'"
+                elif "Use Photo" in err and "Stale" in err:
+                    err = "'Use Photo' button moved while tapping"
+                elif "Use Photo" in err:
+                    err = "'Use Photo' button did not appear"
+                first_errors[(t["device_type"], t["test"])].add(err[:90])
         w("<div class='tw'><table><thead><tr><th>Phones</th><th>Test</th><th>Status</th><th>Appium versions</th><th>Why</th></tr></thead><tbody>")
         for (kind, name, st), vers in sorted(grouped.items()):
             cls, label = STATUS.get(st, ("bug", st))
             w("<tr><td>{}</td><td>{}</td><td><span class='pill {}'>{}</span></td><td>{}</td><td>{}</td></tr>".format(
                 "Real" if kind == "real" else "Virtual", e(PLAIN.get(name, name)), cls, e(label),
-                e(", ".join(sorted(vers, key=vkey))), e(WHY.get(name, ""))))
+                e(", ".join(sorted(vers, key=vkey))),
+                e(WHY.get(name, "") if st != "FLAKY" else
+                  "Failed once ({}); passed when run again.".format("; ".join(sorted(first_errors[(kind, name)]))))))
         w("</tbody></table></div>")
     w("</div>")
 
@@ -246,7 +385,7 @@ def build(run_dir, platform, date, app, devices_note):
         for v in vers:
             w("<th class='v'>{}</th>".format(e(v)))
         w("</tr></thead><tbody>")
-        sym = {"pass": "✓", "bug": "✗", "unclear": "?", "ns": "–"}
+        sym = {"pass": "✓", "bug": "✗", "unclear": "?", "ns": "–"}  # Flaky also shows "?" (orange)
         for name in all_tests:
             w("<tr><td>{}</td>".format(e(PLAIN.get(name, name))))
             for v in vers:
@@ -261,20 +400,22 @@ def build(run_dir, platform, date, app, devices_note):
 
     w("<details class='card'><summary>Every test on every real-phone Appium version</summary>")
     grid("real", real_versions)
-    w("</details><details class='card'><summary>Every test on every virtual-phone Appium version</summary>")
-    grid("virtual", virt_versions)
     w("</details>")
+    if virt_versions:
+        w("<details class='card'><summary>Every test on every virtual-phone Appium version</summary>")
+        grid("virtual", virt_versions)
+        w("</details>")
 
     w("<details class='card'><summary>What the words mean</summary><ul class='notes'>"
       "<li><b>Passed</b>: the test ran and the app showed the right result on screen.</li>"
       "<li><b>Bug</b>: it failed, and the TestMu AI docs say it should work.</li>"
       "<li><b>Failed, docs unclear</b>: it failed, but the docs don't say if it works on this kind of phone. Not counted as a bug.</li>"
       "<li><b>Not supported here</b>: the docs say real phones only, so it was not run on virtual phones.</li>"
-      "<li><b>UiAutomator2</b>: the Android driver Appium uses to control the phone. Each Appium version comes with its own.</li>"
+      "<li><b>Flaky</b>: it failed once but passed when the same test was run again on the same Appium version.</li>"
+      "<li><b>UiAutomator2 / XCUITest</b>: the driver Appium uses to control an Android phone / an iPhone. "
+      "Each Appium version comes with its own.</li>"
       "</ul></details>")
-    w("<footer>Made by belaletech · Test code: "
-      "<a href='https://github.com/belaletech/Testmuai-appium-real-device-version-regression'>Testmuai-appium-real-device-version-regression</a> · "
-      "App code: <a href='https://github.com/belaletech/-TestMu-Feature-Lab-apk'>TestMu Feature Lab</a></footer>")
+    w("<footer>Made by belaletech · {}</footer>".format(pt["links"]))
     w("</main></body></html>")
 
     slug = "{}-{}".format(platform, date)
@@ -282,7 +423,7 @@ def build(run_dir, platform, date, app, devices_note):
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "index.html").write_text("".join(out), encoding="utf-8")
     meta = {"platform": platform, "date": date, "app": app, "run": run_dir.name,
-            "real": "{}/{}".format(real["pass"], real_ran), "virtual": "{}/{}".format(virt["pass"], virt_ran),
+            "real": "{}/{}".format(real["pass"], real_ran), "virtual": "{}/{}".format(virt["pass"], virt_ran) if virt_versions else "not run",
             "bugs": bugs, "versions": len(real_versions) + len(virt_versions)}
     (dest / "summary.json").write_text(json.dumps(meta, indent=2))
     build_index()
@@ -294,13 +435,13 @@ def build_index():
     for p in sorted(REPORTS.glob("*/summary.json"), reverse=True):
         m = json.loads(p.read_text())
         rows.append("<tr><td><a href='{}/index.html'>{} – {}</a></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
-            e(p.parent.name), e(m["platform"].title()), e(m["date"]), e(m["app"]), e(m["versions"]),
+            e(p.parent.name), e("iOS" if m["platform"] == "ios" else m["platform"].title()), e(m["date"]), e(m["app"]), e(m["versions"]),
             e(m["real"]), e(m["virtual"]), e(m["bugs"])))
     page = ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>TestMu AI Appium regression reports</title><style>{}</style></head><body><main>"
             "<h1>TestMu AI Appium regression reports</h1>"
             "<p class='lede'>Each report shows whether every Appium version on TestMu AI works with our test app, "
-            "on real and virtual phones. Android today; iOS reports will be added here too.</p>"
+            "on Android and iOS, real and virtual phones.</p>"
             "<div class='card tw'><table><thead><tr><th>Report</th><th>App</th><th>Appium versions</th>"
             "<th>Real phones passed</th><th>Virtual phones passed</th><th>Bugs</th></tr></thead><tbody>{}</tbody></table></div>"
             "<footer>Made by belaletech</footer></main></body></html>").format(CSS, "".join(rows))
@@ -313,6 +454,10 @@ if __name__ == "__main__":
     ap.add_argument("--platform", default="android")
     ap.add_argument("--date", required=True)
     ap.add_argument("--app", required=True)
-    ap.add_argument("--devices-note", default="Virtual phones: Android 13 emulators.")
+    ap.add_argument("--devices-note", default=None)
+    ap.add_argument("--retry", help="results folder of a rerun of the failed tests (marks them Flaky if they pass)")
     a = ap.parse_args()
-    print(build(Path(a.run_dir).resolve(), a.platform, a.date, a.app, a.devices_note))
+    note = a.devices_note if a.devices_note is not None else (
+        "" if a.platform == "ios" else "Virtual phones: Android 13 emulators.")
+    print(build(Path(a.run_dir).resolve(), a.platform, a.date, a.app, note,
+                Path(a.retry).resolve() if a.retry else None))

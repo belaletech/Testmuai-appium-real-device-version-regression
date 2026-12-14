@@ -1,0 +1,10 @@
+{
+  "platform": "ios",
+  "date": "2026-12-14",
+  "app": "QATestApp 2026.10.08 (iOS, .ipa)",
+  "run": "ios-full-20261214",
+  "real": "322/330",
+  "virtual": "not run",
+  "bugs": 0,
+  "versions": 15
+}

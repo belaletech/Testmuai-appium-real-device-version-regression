@@ -13,9 +13,24 @@ MATRIX["uiautomator2_driver_from_doc"] = {str(k): str(v) for k, v in MATRIX["uia
 
 APP_PACKAGE = "com.belaletech.testmufeaturelab"
 
+# android (default) or ios. run_matrix.py --platform sets AFL_PLATFORM.
+PLATFORM = os.environ.get("AFL_PLATFORM", "android")
+IOS = MATRIX.get("ios", {})
+IOS["appium_versions"] = {k: [str(v) for v in vs] for k, vs in IOS.get("appium_versions", {}).items()}
+IOS["driver_from_doc"] = {str(k): str(v) for k, v in IOS.get("driver_from_doc", {}).items()}
+IOS_BUNDLE = IOS.get("bundle_id", "QATestApp")
+
+
+def platform_matrix(platform=None):
+    """appium_versions, driver_from_doc, devices and features for one platform."""
+    if (platform or PLATFORM) == "ios":
+        return IOS
+    return {"appium_versions": MATRIX["appium_versions"], "driver_from_doc": MATRIX["uiautomator2_driver_from_doc"],
+            "devices": MATRIX["devices"], "features": MATRIX["features"]}
+
 
 def feature_info(feature):
-    return MATRIX["features"].get(feature, {"virtual": "yes"})
+    return platform_matrix()["features"].get(feature, {"virtual": "yes"})
 
 
 def virtual_support(feature):
@@ -60,4 +75,7 @@ class Run:
         if not path.exists():
             return ""
         import json as _json
-        return _json.loads(path.read_text()).get(key, "")
+        data = _json.loads(path.read_text())
+        if PLATFORM == "ios" and not run_file:
+            return data.get("ios_" + key, "")
+        return data.get(key, "")

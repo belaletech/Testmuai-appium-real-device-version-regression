@@ -241,12 +241,45 @@ appium-tests/
 └── upload_app.py            uploads the APK (real / virtual)
 ```
 
+## iOS (QATestApp, real iPhones)
+
+The same framework runs an iOS suite with `--platform ios`. The tests are in `tests_ios/` (22 tests) and the app is
+**QATestApp** (an existing `.ipa`, bundle id `QATestApp`). The `.ipa` is not stored in this repo.
+
+```powershell
+# 1. Upload the .ipa (saves ios_real in .lt_apps.json)
+python upload_app.py --platform ios --device-type real --ipa C:\path\to\QATestApp08Oct26.ipa
+
+# 2. Run every iOS Appium version from the docs on real iPhones (iPhone 13-16, iOS 17-18)
+python run_matrix.py --platform ios --device-type real
+
+# 3. Report (add --retry results\<rerun> to mark tests that passed on a second run as Flaky)
+python make_html_report.py results\<run> --platform ios --date 2026-12-14 --app "QATestApp 2026.10.08 (iOS, .ipa)"
+```
+
+At the start of a run the iOS media is uploaded with the media API: `media/testmu_red.png` (camera image injection),
+`media/ios/testmu_qr.png` (QR code `TESTMU-QR-12345`) and `media/ios/testmu_speech.wav` (spoken sentence for audio
+injection).
+
+| Test file | What it checks on screen |
+|---|---|
+| `test_ios_basics.py` | 5 tabs, each tab's screen, typing, Tap / Click buttons, in-app browser, Live web tab, background / terminate / activate, screenshot + page source, rotation, device info |
+| `test_ios_screens.py` | GPS shows the location set by Appium, Bluetooth status, Certificates, Face ID / Touch ID pass and fail (`enableBiometricsAuthentication` + `lambda-biometric-injection`), French language (`language`/`locale`), IP location France (`geoLocation`, checked on ipwho.is) |
+| `test_ios_injection.py` | Image injection on the in-app camera and on the iPhone camera (photo is red), QR injection (scanner reads `TESTMU-QR-12345`), audio injection (speech-to-text shows the uploaded sentence) |
+
+Notes:
+- Appium versions and XCUITest driver versions come from the docs' iOS tables (`ios:` in `config/matrix.yaml`).
+- Pop-ups are accepted by the tests (`mobile: alert`), because TestMu AI refuses `autoAcceptAlerts` together with biometric.
+- Not tested on iOS: video injection (the app has no video screen), closing the keyboard (the app's text boxes
+  have no Done key), clipboard (not readable on real iPhones).
+
 ## Reports
 
 Plain-language HTML reports of every run are published on GitHub Pages:
 **https://belaletech.github.io/Testmuai-appium-real-device-version-regression/**
 
 - [Android – 14 Dec 2026](https://belaletech.github.io/Testmuai-appium-real-device-version-regression/android-2026-12-14/): 22 Appium versions, real phones 697/697 passed, 0 bugs.
+- [iOS – 14 Dec 2026](https://belaletech.github.io/Testmuai-appium-real-device-version-regression/ios-2026-12-14/): 15 Appium versions on real iPhones, 322/330 passed, 0 bugs (8 flaky camera-injection runs passed on retry).
 
 To add a report after a run:
 

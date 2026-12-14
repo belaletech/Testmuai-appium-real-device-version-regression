@@ -6,10 +6,30 @@ from appium import webdriver
 from appium.options.common import AppiumOptions
 from appium.webdriver.client_config import AppiumClientConfig
 
-from framework.settings import MATRIX, Run, credentials
+from framework.settings import MATRIX, PLATFORM, Run, credentials
 
 
 def build_caps(test_name, extra_lt_caps=None):
+    if PLATFORM == "ios":
+        lt = {
+            "w3c": True,
+            "platformName": "iOS",
+            "deviceName": Run.device_name,
+            "platformVersion": Run.platform_version,
+            "app": Run.app,
+            "isRealMobile": Run.device_type == "real",
+            "appiumVersion": Run.appium_version,
+            "build": Run.build,
+            "name": test_name,
+            "project": "QATestApp iOS",
+            # Pop-ups are handled by the tests (TestMu AI refuses autoAcceptAlerts with biometric).
+            "autoAcceptAlerts": False,
+            "autoDismissAlerts": False,
+            "devicelog": True,
+            "video": True,
+        }
+        lt.update(extra_lt_caps or {})
+        return {"platformName": "iOS", "lt:options": lt}
     if Run.device_type == "local":
         caps = {
             "platformName": "Android",

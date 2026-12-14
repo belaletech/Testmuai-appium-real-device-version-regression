@@ -95,6 +95,9 @@ Plain-language HTML reports of every run are published on GitHub Pages:
 **https://belaletech.github.io/Testmuai-appium-real-device-version-regression/**
 
 - [Android – 14 Dec 2026](https://belaletech.github.io/Testmuai-appium-real-device-version-regression/android-2026-12-14/): 22 Appium versions, real phones 697/697 passed, 0 bugs.
+- [iOS – 14 Dec 2026](https://belaletech.github.io/Testmuai-appium-real-device-version-regression/ios-2026-12-14/): 15 Appium versions on real iPhones, 322/330 passed, 0 bugs (8 flaky camera-injection runs passed on retry).
+
+The iOS suite (QATestApp, `appium-tests/tests_ios`) runs with `python run_matrix.py --platform ios --device-type real`; see `appium-tests/README.md`.
 
 To add a report after a run:
 

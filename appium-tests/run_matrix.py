@@ -5,6 +5,7 @@ Run the TestMuFeatureLab feature tests across Appium versions on TestMu AI.
   python run_matrix.py --device-type virtual   # all emulator Appium versions
   python run_matrix.py --device-type both      # both, plus a real vs virtual table
   python run_matrix.py --device-type local     # your own emulator + local Appium (for checking tests)
+  python run_matrix.py --platform ios --device-type real   # iOS app (QATestApp) on real iPhones
 
 See README.md for all options.
 """
@@ -20,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from framework import media
-from framework.settings import MATRIX, ROOT
+from framework.settings import MATRIX, ROOT, platform_matrix
 
 APPS_FILE = ROOT / ".lt_apps.json"
 DEFAULT_APK = ROOT.parent / "android-app" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
@@ -28,6 +29,7 @@ DEFAULT_APK = ROOT.parent / "android-app" / "app" / "build" / "outputs" / "apk" 
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--platform", choices=["android", "ios"], default="android")
     p.add_argument("--device-type", choices=["real", "virtual", "both", "local"], default="both")
     p.add_argument("--versions", help="comma list, e.g. 2.0.0,2.1.3 (default: all from config/matrix.yaml)")
     p.add_argument("--no-media-upload", action="store_true",
@@ -46,20 +48,22 @@ def parse_args():
     return p.parse_args()
 
 
-def app_url(kind, cli_value):
+def app_url(kind, cli_value, platform="android"):
     if cli_value:
         return cli_value
-    env = os.environ.get("LT_APP_URL_" + kind.upper())
+    key = kind if platform == "android" else "{}_{}".format(platform, kind)     # ios_real
+    env = os.environ.get("LT_APP_URL_" + key.upper())
     if env:
         return env
     if APPS_FILE.exists():
-        return json.loads(APPS_FILE.read_text()).get(kind, "")
+        return json.loads(APPS_FILE.read_text()).get(key, "")
     return ""
 
 
-def run_pytest(env, keyword, workers, log_file):
+def run_pytest(env, keyword, workers, log_file, platform="android"):
     """Run pytest for one device type + version. Output goes to a log file (runs are parallel)."""
-    cmd = [sys.executable, "-m", "pytest", "-q", "--tb=line", "-p", "no:warnings"]
+    cmd = [sys.executable, "-m", "pytest", "-q", "--tb=line", "-p", "no:warnings",
+           "tests_ios" if platform == "ios" else "tests"]
     if keyword:
         cmd += ["-k", keyword]
     if workers > 1:
@@ -81,12 +85,12 @@ def local_versions():
         return {"appium": None, "uiautomator2": None}
 
 
-def collect_versions(run_dir, kind, version):
+def collect_versions(run_dir, kind, version, platform="android"):
     """Read the real Appium + UiAutomator2 versions from the Appium log of one session of this run."""
     from framework import lt_api
 
     info = {"device_type": kind, "requested": version, "appium_log": None, "driver_log": None,
-            "driver_doc": MATRIX["uiautomator2_driver_from_doc"].get(version), "session_id": None, "note": ""}
+            "driver_doc": platform_matrix(platform)["driver_from_doc"].get(version), "session_id": None, "note": ""}
     if kind == "local":
         v = local_versions()
         info.update(appium_log=v["appium"], driver_log=v["uiautomator2"], driver_doc=None,
@@ -106,7 +110,7 @@ def collect_versions(run_dir, kind, version):
             logs = run_dir / "appium-logs"
             logs.mkdir(exist_ok=True)
             (logs / "{}_{}_{}.log".format(kind, version, sid)).write_text(text, encoding="utf-8")
-            v = lt_api.versions_from_log(text)
+            v = lt_api.versions_from_log(text, platform)
             info.update(session_id=sid, appium_log=v["appium"], driver_log=v["uiautomator2"], note="")
             if v["uiautomator2"]:
                 break
@@ -162,13 +166,17 @@ def main():
                 sys.exit("APK not found: {} (build it in android-app first)".format(app))
             jobs.append((kind, "local", app))
             continue
-        versions = args.versions.split(",") if args.versions else MATRIX["appium_versions"][kind]
-        unknown = [v for v in versions if v not in MATRIX["appium_versions"][kind]]
+        pm = platform_matrix(args.platform)
+        if kind not in pm["devices"]:
+            sys.exit("No {} devices set for {} in config/matrix.yaml".format(kind, args.platform))
+        versions = args.versions.split(",") if args.versions else pm["appium_versions"][kind]
+        unknown = [v for v in versions if v not in pm["appium_versions"][kind]]
         if unknown:
             print("WARNING: not in the TestMu AI {} list from the docs: {}".format(kind, unknown))
-        app = app_url(kind, args.app_real if kind == "real" else args.app_virtual)
+        app = app_url(kind, args.app_real if kind == "real" else args.app_virtual, args.platform)
         if not app:
-            sys.exit("No app URL for {} devices. Run: python upload_app.py --device-type {}".format(kind, kind))
+            sys.exit("No {} app URL for {} devices. Run: python upload_app.py --platform {} --device-type {}".format(
+                args.platform, kind, args.platform, kind))
         if not (os.environ.get("LT_USERNAME") and os.environ.get("LT_ACCESS_KEY")):
             sys.exit("Set LT_USERNAME and LT_ACCESS_KEY first (see README).")
         jobs += [(kind, v, app) for v in versions]
@@ -181,31 +189,33 @@ def main():
     if any(k != "local" for k, _, _ in jobs) and not args.no_media_upload:
         print("Uploading test media to TestMu AI (media API)...")
         try:
-            media.upload_kit(media_file)
+            media.upload_kit(media_file, kit=media.MEDIA_KIT_IOS if args.platform == "ios" else None)
         except Exception as e:
             print("  media upload failed ({}); falling back to the ids in .lt_apps.json".format(e))
 
     def run_one(kind, version, app):
-        dev = MATRIX["devices"][kind]
+        dev = platform_matrix(args.platform)["devices"][kind]
         env = dict(os.environ)
         env.update({
+            "AFL_PLATFORM": args.platform,
             "AFL_DEVICE_TYPE": kind,
             "AFL_APPIUM_VERSION": version,
             "AFL_APP": app,
             "AFL_DEVICE_NAME": str(dev.get("deviceName", "")),
             "AFL_PLATFORM_VERSION": str(dev.get("platformVersion", "")),
-            "AFL_BUILD": "TestMuFeatureLab {} {} Appium {}".format(run_name, kind, version),
+            "AFL_BUILD": "{} {} {} Appium {}".format(
+                "QATestApp iOS" if args.platform == "ios" else "TestMuFeatureLab", run_name, kind, version),
             "AFL_RESULTS_DIR": str(run_dir),
             "AFL_MEDIA_FILE": str(media_file) if media_file.exists() else "",
         })
         workers = 1 if kind == "local" else args.workers
         start = time.time()
-        run_pytest(env, args.keyword, workers, logs / "{}_{}.log".format(kind, version))
-        info = collect_versions(run_dir, kind, version)
+        run_pytest(env, args.keyword, workers, logs / "{}_{}.log".format(kind, version), args.platform)
+        info = collect_versions(run_dir, kind, version, args.platform)
         recs = [json.loads(f.read_text()) for f in (run_dir / "tests").glob("{}_{}_*.json".format(kind, version))]
         passed = sum(r["status"] == "PASS" for r in recs)
         bugs = sum(r["status"] in ("FAIL", "ERROR") for r in recs)
-        return "{:7} Appium {:7} | {:>2} pass, {:>2} bugs, {:>2} tests | UiA2 {} | {:.0f} min {}".format(
+        return "{:7} Appium {:7} | {:>2} pass, {:>2} bugs, {:>2} tests | driver {} | {:.0f} min {}".format(
             kind, version, passed, bugs, len(recs), info["driver_log"] or "-", (time.time() - start) / 60,
             ("| " + info["note"]) if info["note"] else "")
 
