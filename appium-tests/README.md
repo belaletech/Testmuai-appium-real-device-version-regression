@@ -88,8 +88,15 @@ These tests follow the TestMu AI docs step by step:
 
 1. **Upload the media with the media API** and get a `lt://MEDIA...` id.
    (`POST https://api.lambdatest.com/mfs/v1.0/media/upload` with `media_file`, `type` and `custom_id`.)
-2. **Turn the feature on** with its capability, and **inject with the hook before the app opens the camera or mic**.
-3. **The app shows what it really received**, and the test checks it on screen.
+2. **Start the session** with the feature's capability on (`enableImageInjection`, `enableVideoInjection` or
+   `enableAudioInjection`) and the uploaded id in the **`media`** capability, so the session shows its media id.
+3. **Open the camera (or mic) in the app, then trigger the injection hook with the same id right there**
+   (`lambda-image-injection=<id>`, `lambda-video-injection=<id>`, `lambda-audio-injection=<id>` + `lambda-audio-start`).
+   Video: the test then taps "Restart camera", because the docs say the camera must be triggered after injection.
+4. **The app shows what it really received**, and the test checks it on screen.
+
+`run_matrix.py` uploads the media at the start of every run (ids in `results\<run>\media_ids.json`).
+Use `--no-media-upload` to reuse the ids in `.lt_apps.json` instead.
 
 The test media is in `media\`. Each file is easy to recognise on screen:
 
@@ -100,7 +107,7 @@ The test media is in `media\`. Each file is easy to recognise on screen:
 | `testmu_tone_1khz.wav` | audio | `enableAudioInjection` + `lambda-audio-injection=<id>`, `lambda-audio-start`, `lambda-audio-stop` | Audio screen: "Sound heard: Yes", pitch **about 1000 Hz** |
 | `testmu_red.png`, `testmu_green.mp4`, `testmu_sample.pdf`, `testmu_sample.txt` | image, video, doc | `uploadMedia: [ids]` | Files & Media screen: the uploaded names in "Newest files" |
 
-Upload all of them once (the ids are saved in `.lt_apps.json` and used automatically):
+To upload them by hand (the ids are saved in `.lt_apps.json`):
 
 ```powershell
 python upload_app.py --media-kit
@@ -114,6 +121,7 @@ Notes from the docs and from our runs:
   ("only supported for platform version 13 and above").
 - **The first session after an app upload** with injection caps gets "It will take a few seconds to update the app".
   The runner waits and tries again.
+- **Video and audio injection are not supported on virtual devices**, so they are never run there.
 - **Video injection:** the camera shows the injected video. Recording a clip while injecting failed on every device
   we got ("Recording failed (error 8)"). The docs do not say recording is supported, so that test shows
   `FAIL (docs unclear)`.
@@ -177,7 +185,7 @@ Feature support on emulators (from `config/matrix.yaml`):
 | Feature | Virtual devices | Doc |
 |---|---|---|
 | Camera image injection | Supported, so a fail is a bug | [camera-image-injection](https://www.testmuai.com/support/docs/camera-image-injection/): "For virtual devices this feature is available on Android App Automation" |
-| Video injection | Unclear: `FAIL (docs unclear)` | [video-injection](https://www.testmuai.com/support/docs/video-injection/) speaks of real devices only |
+| Video injection | **NOT SUPPORTED (virtual)**: never run on emulators | [video-injection](https://www.testmuai.com/support/docs/video-injection/) speaks of real devices only (confirmed) |
 | Audio injection | **NOT SUPPORTED (virtual)** | [audio-injection](https://www.testmuai.com/support/docs/audio-injection/): real devices only |
 | uploadMedia | Unclear: `FAIL (docs unclear)` | [upload-media](https://www.testmuai.com/support/docs/upload-media/) does not mention emulators |
 | Video screen without injection | Unclear: `FAIL (docs unclear)` | Emulators without an injection cap report "Device reporting less cameras than anticipated" |

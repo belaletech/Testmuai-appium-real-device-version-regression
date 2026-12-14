@@ -1,9 +1,18 @@
-"""TestMu AI media features, done the way the docs say, and checked on the app's UI:
+"""TestMu AI image, video and audio injection, and uploadMedia, checked on the app's UI.
 
-1. Upload the media with the media API -> lt://MEDIA id  (python upload_app.py --media-kit)
-2. Turn the feature on with its capability, inject with the lambda-* hook BEFORE the app opens the camera/mic.
-3. The app shows what it really received: the photo's main colour (red image), the video's colour
-   (green video), the pitch the mic hears (1000 Hz tone), and the uploaded file names.
+Flow for every injection test:
+  1. Upload the media with the TestMu AI media API -> lt://MEDIA id.
+     run_matrix.py does this at the start of each run (python upload_app.py --media-kit does it by hand).
+  2. Start the session with the feature's capability on (enableImageInjection / enableVideoInjection /
+     enableAudioInjection) AND the uploaded id in the "media" capability, so the session shows its media id.
+     The hook answers 403 when the capability is not on, so a hook that works proves it.
+  3. Open the camera (or the mic) in the app.
+  4. Right there, trigger the injection hook with the media id.
+     (Video: the camera keeps the old feed until it is triggered again, so the test taps "Restart camera".)
+  5. Check on screen that the app got the injected media:
+       image -> the photo's main colour is Red   (testmu_red.png)
+       video -> the camera shows Green           (testmu_green.mp4)
+       audio -> the mic hears about 1000 Hz      (testmu_tone_1khz.wav)
 
 Docs:
   https://www.testmuai.com/support/docs/upload-media/
@@ -19,28 +28,31 @@ import pytest
 from framework import app
 from framework.settings import Run
 
-# Real devices listed as supported on the audio injection doc (Android).
-# The audio check on TestMu AI wants a plain version number (a regex here is refused), so we use 14:
-# Galaxy S23 (14), Galaxy S24 (14) and Pixel 8 (14) are on the doc's list.
+# Devices on the audio injection doc's list. TestMu AI refuses a version regex for audio, so Android 14:
+# Galaxy S23 (14), Galaxy S24 (14) and Pixel 8 (14) are listed.
 AUDIO_DEVICES = "Galaxy S23|Galaxy S24|Pixel 8"
 AUDIO_ANDROID = "14"
 
 
-def _need(key):
+def _media(key):
     url = Run.media(key)
     if not url:
-        pytest.skip("No {} in .lt_apps.json - run: python upload_app.py --media-kit".format(key))
+        pytest.skip("No uploaded media id for {} - run: python upload_app.py --media-kit".format(key))
     return url
 
 
 def _hook(driver, script):
-    """Run a lambda-* hook. A 403 means the feature is not enabled for this account/plan."""
+    """Run a lambda-* hook. The docs say a hook answers 403 when its capability is not enabled."""
     try:
-        return driver.execute_script(script)
+        result = driver.execute_script(script)
     except Exception as e:
-        if "403" in str(e) or "orbidden" in str(e):
-            pytest.skip("{} refused (403): feature not enabled for this account/plan".format(script.split("=")[0]))
+        text = str(e)
+        if "403" in text or "orbidden" in text:
+            raise AssertionError("{} refused (403): the capability is not enabled for this session/account"
+                                 .format(script.split("=")[0]))
         raise
+    print("hook {} -> {!r}".format(script, result))
+    return result
 
 
 def _tap_until_text(driver, button, field, expected, timeout=60, pause=4):
@@ -55,12 +67,13 @@ def _tap_until_text(driver, button, field, expected, timeout=60, pause=4):
 
 
 @pytest.mark.feature("image_injection")
-@pytest.mark.lt_caps(enableImageInjection=True)
+@pytest.mark.lt_caps(enableImageInjection=True, media=lambda: Run.media("media"))
 def test_image_injection_red_photo(driver):
-    media = _need("media")
-    _hook(driver, "lambda-image-injection=" + media)        # doc: inject before the camera is opened
+    media = _media("media")
     app.open_tile(driver, "camera")
-    app.wait_text(driver, "camera_result", "Camera ready", timeout=30)
+    app.wait_text(driver, "camera_result", "Camera ready", timeout=30)      # camera is open
+    _hook(driver, "lambda-image-injection=" + media)                       # inject right here
+    time.sleep(3)
     app.el(driver, "btn_capture").click()
     app.wait_text(driver, "camera_result", "Photo captured", timeout=30)
     color = app.wait_text(driver, "camera_color", "Main colour: ", timeout=10)
@@ -68,39 +81,45 @@ def test_image_injection_red_photo(driver):
 
 
 @pytest.mark.feature("video_injection")
-@pytest.mark.lt_caps(enableVideoInjection=True)
+@pytest.mark.lt_caps(enableVideoInjection=True, media=lambda: Run.media("media_video"))
 def test_video_injection_green_preview(driver):
-    media = _need("media_video")
-    _hook(driver, "lambda-video-injection=" + media)        # doc: inject, then open the camera
+    media = _media("media_video")
     app.open_tile(driver, "video_injection")
-    app.wait_text(driver, "feature_status", "Camera ready", timeout=30)
-    seen = _tap_until_text(driver, "btn_check_preview", "video_preview_color", "Green", timeout=45)
-    assert "Green" in seen, "camera does not show the injected green video: " + seen
+    app.wait_text(driver, "feature_status", "Camera ready", timeout=30)    # camera is open
+    _hook(driver, "lambda-video-injection=" + media)                       # inject right here
+    # Doc flow is "inject, then trigger the camera": restart the camera so it picks up the injected video.
+    app.el(driver, "btn_restart_camera").click()
+    app.wait_text(driver, "feature_status", "restarted", timeout=30)
+    seen = _tap_until_text(driver, "btn_check_preview", "video_preview_color", "Green", timeout=60)
+    assert "Green" in seen, "the camera does not show the injected green video: " + seen
 
 
 @pytest.mark.feature("video_injection_record")
-@pytest.mark.lt_caps(enableVideoInjection=True)
+@pytest.mark.lt_caps(enableVideoInjection=True, media=lambda: Run.media("media_video"))
 def test_video_injection_record_clip(driver):
-    """Docs only promise the camera SHOWS the injected video; recording it is checked here separately."""
-    media = _need("media_video")
-    _hook(driver, "lambda-video-injection=" + media)
+    """The docs only promise the camera SHOWS the injected video; recording it is checked separately."""
+    media = _media("media_video")
     app.open_tile(driver, "video_injection")
     app.wait_text(driver, "feature_status", "Camera ready", timeout=30)
-    _tap_until_text(driver, "btn_check_preview", "video_preview_color", "Green", timeout=45)
+    _hook(driver, "lambda-video-injection=" + media)
+    app.el(driver, "btn_restart_camera").click()
+    app.wait_text(driver, "feature_status", "restarted", timeout=30)
+    _tap_until_text(driver, "btn_check_preview", "video_preview_color", "Green", timeout=60)
     app.el(driver, "btn_record_video").click()
     app.wait_text(driver, "feature_status", "Video recorded:", timeout=40)
     app.wait_text(driver, "video_color", "Green", timeout=10)
 
 
 @pytest.mark.feature("audio_injection")
-@pytest.mark.lt_caps(enableAudioInjection=True, deviceName=AUDIO_DEVICES, platformVersion=AUDIO_ANDROID)
+@pytest.mark.lt_caps(enableAudioInjection=True, media=lambda: Run.media("media_audio"),
+                     deviceName=AUDIO_DEVICES, platformVersion=AUDIO_ANDROID)
 def test_audio_injection_1khz_tone(driver):
-    media = _need("media_audio")
-    _hook(driver, "lambda-audio-injection=" + media)        # doc order: inject -> app mic on -> start -> stop
+    media = _media("media_audio")
     app.open_tile(driver, "audio_injection")
     app.el(driver, "btn_listen").click()
-    app.wait_text(driver, "feature_status", "Listening", timeout=20)
-    _hook(driver, "lambda-audio-start")
+    app.wait_text(driver, "feature_status", "Listening", timeout=20)       # mic is open
+    _hook(driver, "lambda-audio-injection=" + media)                       # inject right here
+    _hook(driver, "lambda-audio-start")                                    # play it into the mic
     try:
         app.wait_text(driver, "audio_detected", "Yes", timeout=30)
         pitch = app.wait_text(driver, "audio_frequency", "Hz", timeout=10)
@@ -115,8 +134,9 @@ def test_audio_injection_1khz_tone(driver):
 @pytest.mark.lt_caps(uploadMedia=lambda: [m for m in (Run.media("media"), Run.media("media_video"),
                                                       Run.media("media_doc_pdf"), Run.media("media_doc_txt")) if m])
 def test_upload_media_shows_in_app(driver):
-    _need("media")
-    _need("media_video")
+    """uploadMedia is a start-of-session capability (doc): the files are on the device when the app opens."""
+    _media("media")
+    _media("media_video")
     app.open_tile(driver, "files_media")
     found = ""
     end = time.time() + 60

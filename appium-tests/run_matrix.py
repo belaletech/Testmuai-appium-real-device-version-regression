@@ -19,6 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from framework import media
 from framework.settings import MATRIX, ROOT
 
 APPS_FILE = ROOT / ".lt_apps.json"
@@ -29,6 +30,8 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--device-type", choices=["real", "virtual", "both", "local"], default="both")
     p.add_argument("--versions", help="comma list, e.g. 2.0.0,2.1.3 (default: all from config/matrix.yaml)")
+    p.add_argument("--no-media-upload", action="store_true",
+                   help="do not upload the test media at the start; use the ids in .lt_apps.json")
     p.add_argument("-k", dest="keyword", help="pytest -k filter, e.g. \"login or toast\"")
     p.add_argument("--workers", type=int, default=5, help="tests at the same time inside one Appium version")
     p.add_argument("--parallel-versions", type=int, default=4,
@@ -173,6 +176,15 @@ def main():
     logs = run_dir / "pytest-logs"
     logs.mkdir(exist_ok=True)
 
+    # Injection / uploadMedia tests: upload the media first and use the new lt://MEDIA ids in this run.
+    media_file = run_dir / "media_ids.json"
+    if any(k != "local" for k, _, _ in jobs) and not args.no_media_upload:
+        print("Uploading test media to TestMu AI (media API)...")
+        try:
+            media.upload_kit(media_file)
+        except Exception as e:
+            print("  media upload failed ({}); falling back to the ids in .lt_apps.json".format(e))
+
     def run_one(kind, version, app):
         dev = MATRIX["devices"][kind]
         env = dict(os.environ)
@@ -184,6 +196,7 @@ def main():
             "AFL_PLATFORM_VERSION": str(dev.get("platformVersion", "")),
             "AFL_BUILD": "TestMuFeatureLab {} {} Appium {}".format(run_name, kind, version),
             "AFL_RESULTS_DIR": str(run_dir),
+            "AFL_MEDIA_FILE": str(media_file) if media_file.exists() else "",
         })
         workers = 1 if kind == "local" else args.workers
         start = time.time()

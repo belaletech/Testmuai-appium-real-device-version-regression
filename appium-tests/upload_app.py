@@ -12,17 +12,9 @@ import sys
 from pathlib import Path
 
 from framework import lt_api
+from framework.media import MEDIA_DIR, MEDIA_KIT
 from run_matrix import APPS_FILE, DEFAULT_APK
 
-MEDIA_DIR = Path(__file__).parent / "media"
-# key in .lt_apps.json -> (file in media/, TestMu AI media type)
-MEDIA_KIT = {
-    "media": ("testmu_red.png", "image"),            # image injection (and uploadMedia)
-    "media_video": ("testmu_green.mp4", "video"),    # video injection (and uploadMedia)
-    "media_audio": ("testmu_tone_1khz.wav", "audio"),  # audio injection
-    "media_doc_pdf": ("testmu_sample.pdf", "doc"),   # uploadMedia: files go to Download
-    "media_doc_txt": ("testmu_sample.txt", "doc"),
-}
 
 
 def main():

@@ -53,8 +53,10 @@ class Run:
 
     @staticmethod
     def media(key):
-        """lt://MEDIA... saved by upload_app.py --media-kit (media, media_video, media_audio, media_doc_pdf, ...)."""
-        path = ROOT / ".lt_apps.json"
+        """lt://MEDIA... id for media, media_video, media_audio, media_doc_pdf, media_doc_txt.
+        run_matrix.py uploads the media at the start of each run (AFL_MEDIA_FILE); else .lt_apps.json is used."""
+        run_file = os.environ.get("AFL_MEDIA_FILE", "")
+        path = Path(run_file) if run_file and Path(run_file).exists() else ROOT / ".lt_apps.json"
         if not path.exists():
             return ""
         import json as _json

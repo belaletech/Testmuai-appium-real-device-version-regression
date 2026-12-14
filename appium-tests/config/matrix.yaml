@@ -88,18 +88,18 @@ features:
     testmu_only: true
     source: "https://www.testmuai.com/support/docs/camera-image-injection/ - 'For virtual devices this feature is available on Android App Automation Testing.'"
   video_injection:
-    virtual: unclear
+    virtual: no
     testmu_only: true
-    source: "https://www.testmuai.com/support/docs/video-injection/ - speaks of real devices only, no word on emulators"
+    source: "Not supported on virtual devices (confirmed by the project owner; https://www.testmuai.com/support/docs/video-injection/ speaks of real devices only)"
   video_injection_record:
-    virtual: unclear
+    virtual: no
     real: unclear
     testmu_only: true
     source: "https://www.testmuai.com/support/docs/video-injection/ - says the camera shows the injected video; recording a clip from it is not mentioned"
   audio_injection:
     virtual: no
     testmu_only: true
-    source: "https://www.testmuai.com/support/docs/audio-injection/ - real devices only (Real Device Plus plan), not emulators"
+    source: "Not supported on virtual devices (https://www.testmuai.com/support/docs/audio-injection/ - real devices only, Real Device Plus plan; confirmed by the project owner)"
   upload_media:
     virtual: unclear
     testmu_only: true
